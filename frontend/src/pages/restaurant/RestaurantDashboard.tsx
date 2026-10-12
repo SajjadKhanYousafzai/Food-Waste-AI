@@ -1,28 +1,44 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Sparkles, ArrowRight, AlertTriangle, Info, Check, Clock } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { networkDailyWaste90d, restaurant43WeekDays } from '../../lib/seedData'
+import {
+  Sparkles,
+  ArrowRight,
+  AlertTriangle,
+  Info,
+  Check,
+  Clock,
+  DollarSign,
+  TrendingUp,
+  Scale,
+} from 'lucide-react'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  BarChart,
+  Bar,
+  Legend,
+} from 'recharts'
+import { restaurant43WeekDays, restaurant43Financial30d } from '../../lib/seedData'
 
 export default function RestaurantDashboard() {
   const navigate = useNavigate()
-
-  // 30 days chart data for Restaurant 43
-  const myWaste30d = networkDailyWaste90d.slice(0, 30).map((d, i) => ({
-    day: `Day ${i + 1}`,
-    waste: Number((d.waste_kg * 2.4).toFixed(1)), // Branch 43 scale
-    target: 75.0,
-  }))
+  const [metricTab, setMetricTab] = useState<'financial' | 'mass'>('financial')
 
   return (
     <div style={{ maxWidth: 1300, margin: '0 auto' }}>
-      {/* Header matching wireframe: Good morning, Restaurant 43 Manager | Wed, 15 June 2020 */}
+      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
             Good morning, Restaurant 43 Manager
           </h1>
           <p style={{ color: '#94a3b8', fontSize: 13, margin: '4px 0 0' }}>
-            Daily kitchen preparation & inventory minimization terminal
+            Daily kitchen preparation & inventory minimization terminal • Thai Spice Cuisine
           </p>
         </div>
 
@@ -31,34 +47,49 @@ export default function RestaurantDashboard() {
         </div>
       </div>
 
-      {/* Hero: Today's Recommendation Banner (matching wireframe) */}
+      {/* Hero: Today's Recommendation Banner (with Integrated Profit Economics) */}
       <div style={{
-        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.05))',
+        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.06))',
         border: '1px solid rgba(16, 185, 129, 0.35)',
         borderRadius: 20,
-        padding: '32px 36px',
+        padding: '30px 36px',
         marginBottom: 24,
         boxShadow: '0 15px 35px rgba(0, 0, 0, 0.4)',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#34d399', fontSize: 14, fontWeight: 700, marginBottom: 12 }}>
-          <Sparkles size={18} /> 🎯 Today's recommendation
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#34d399', fontSize: 14, fontWeight: 700 }}>
+            <Sparkles size={18} /> 🎯 Today's AI Recommendation (CR=0.75)
+          </div>
+          <div style={{ fontSize: 12, background: 'rgba(16, 185, 129, 0.2)', color: '#34d399', padding: '4px 12px', borderRadius: 999, fontWeight: 700 }}>
+            Target Profit Margin: 69.4%
+          </div>
         </div>
 
-        <div style={{ fontSize: 'clamp(36px, 5vw, 52px)', fontWeight: 900, color: '#ffffff', letterSpacing: '-1px', marginBottom: 12 }}>
-          Prepare <span style={{ color: '#34d399' }}>412 kg</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 20, marginBottom: 12 }}>
+          <div style={{ fontSize: 'clamp(36px, 5vw, 52px)', fontWeight: 900, color: '#ffffff', letterSpacing: '-1px' }}>
+            Prepare <span style={{ color: '#34d399' }}>412 kg</span>
+          </div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#60a5fa' }}>
+            Expected Sold: 395 kg
+          </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 14, color: '#cbd5e1', marginBottom: 24 }}>
+        {/* Operational & Financial Ledger Row */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, fontSize: 14, color: '#cbd5e1', marginBottom: 24 }}>
           <div>
-            Expected waste: <strong style={{ color: '#f87171' }}>17 kg</strong>
+            Expected Waste: <strong style={{ color: '#f87171' }}>17 kg (4.1%)</strong>
           </div>
           <div style={{ color: '#475569' }}>|</div>
           <div>
-            Stockout risk: <strong style={{ color: '#38bdf8' }}>25%</strong>
+            Projected Revenue: <strong style={{ color: '#34d399' }}>$4,424.00</strong>
           </div>
           <div style={{ color: '#475569' }}>|</div>
           <div>
-            Demand range: <strong style={{ color: '#f8fafc' }}>395 – 452 kg</strong> (p50 to p95)
+            Food Cost (COGS): <strong style={{ color: '#f59e0b' }}>$1,400.80</strong>
+          </div>
+          <div style={{ color: '#475569' }}>|</div>
+          <div>
+            Projected Shift Profit: <strong style={{ color: '#38bdf8' }}>$3,023.20</strong>
           </div>
         </div>
 
@@ -66,7 +97,7 @@ export default function RestaurantDashboard() {
           <button
             onClick={() => navigate('/restaurant/forecast')}
             style={{
-              padding: '10px 20px',
+              padding: '10px 22px',
               borderRadius: 10,
               background: '#10b981',
               border: 'none',
@@ -77,7 +108,7 @@ export default function RestaurantDashboard() {
               boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)',
             }}
           >
-            View detail
+            Launch Forecast Studio
           </button>
           <button
             onClick={() => navigate('/restaurant/outcomes')}
@@ -92,7 +123,7 @@ export default function RestaurantDashboard() {
               cursor: 'pointer',
             }}
           >
-            Record outcome
+            Record shift outcome
           </button>
         </div>
       </div>
@@ -104,8 +135,8 @@ export default function RestaurantDashboard() {
           <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Prep today</div>
         </div>
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f87171' }}>17 kg</div>
-          <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Est. waste</div>
+          <div style={{ fontSize: 32, fontWeight: 800, color: '#38bdf8' }}>$3,023</div>
+          <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Est. Net Profit Today</div>
         </div>
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
           <div style={{ fontSize: 32, fontWeight: 800, color: '#60a5fa' }}>8.1 kg</div>
@@ -117,26 +148,81 @@ export default function RestaurantDashboard() {
         </div>
       </div>
 
-      {/* Row: My Waste (30 days) & Alerts */}
+      {/* Row: Visualizations of Sold vs Waste & Profit */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(350px, 1fr) 380px', gap: 20, marginBottom: 24 }}>
-        {/* My Waste (30 days) */}
+        {/* Daily Food Sold, Wasted & Gross Profit Chart */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-              My waste (last 30 days)
-            </h3>
-            <span style={{ fontSize: 12, color: '#94a3b8' }}>kg / day</span>
+            <div>
+              <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+                Daily Sold (kg) vs Profit ($) (Last 30 Days)
+              </h3>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Tracking physical conversion into restaurant earnings</span>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                onClick={() => setMetricTab('financial')}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: 'none',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: metricTab === 'financial' ? '#3b82f6' : 'rgba(255,255,255,0.06)',
+                  color: metricTab === 'financial' ? '#fff' : '#94a3b8',
+                }}
+              >
+                Profit ($)
+              </button>
+              <button
+                onClick={() => setMetricTab('mass')}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: 'none',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: metricTab === 'mass' ? '#10b981' : 'rgba(255,255,255,0.06)',
+                  color: metricTab === 'mass' ? '#fff' : '#94a3b8',
+                }}
+              >
+                Sold vs Waste (kg)
+              </button>
+            </div>
           </div>
 
-          <div style={{ height: 210, width: '100%' }}>
+          <div style={{ height: 230, width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={myWaste30d}>
-                <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={5} />
-                <YAxis stroke="#64748b" fontSize={11} domain={[40, 110]} />
-                <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }} />
-                <Line type="monotone" dataKey="waste" stroke="#10b981" strokeWidth={2.5} dot={false} />
-              </LineChart>
+              {metricTab === 'financial' ? (
+                <LineChart data={restaurant43Financial30d}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+                  <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={5} />
+                  <YAxis stroke="#64748b" fontSize={11} tickFormatter={(val) => `$${val}`} />
+                  <Tooltip
+                    contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                    formatter={(val: any) => [`$${val.toLocaleString()}`, '']}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Line type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} name="Revenue ($)" dot={false} />
+                  <Line type="monotone" dataKey="profit" stroke="#34d399" strokeWidth={2.5} name="Gross Profit ($)" dot={false} />
+                  <Line type="monotone" dataKey="wasteLoss" stroke="#ef4444" strokeWidth={1.5} name="Waste Loss ($)" dot={false} />
+                </LineChart>
+              ) : (
+                <BarChart data={restaurant43Financial30d}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+                  <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={5} />
+                  <YAxis stroke="#64748b" fontSize={11} domain={[0, 480]} />
+                  <Tooltip
+                    contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                    formatter={(val: any) => [`${val} kg`, '']}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="soldKg" fill="#38bdf8" name="Food Sold (kg)" />
+                  <Bar dataKey="wastedKg" fill="#f87171" name="Food Wasted (kg)" />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
         </div>
@@ -144,7 +230,7 @@ export default function RestaurantDashboard() {
         {/* Store Alerts */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 16px', color: '#f8fafc' }}>
-            🔔 Alerts
+            🔔 Kitchen Alerts
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -153,7 +239,7 @@ export default function RestaurantDashboard() {
                 <AlertTriangle size={16} /> Saturday: expect 27% more waste
               </div>
               <div style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
-                Weekend Thai dining volume spike detected in weather & historical models.
+                Weekend Thai dining volume spike. Use AI recommendation to avoid $410 in overproduction loss.
               </div>
             </div>
 
@@ -169,7 +255,7 @@ export default function RestaurantDashboard() {
         </div>
       </div>
 
-      {/* Row: This Week Calendar Tracker (matching wireframe) */}
+      {/* Row: This Week Calendar Tracker */}
       <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 16px', color: '#f8fafc' }}>
           This week

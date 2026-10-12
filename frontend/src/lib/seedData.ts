@@ -15,6 +15,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 80.8,
     waste_rate_pct: 6.9,
+    monthly_revenue: 124800,
+    monthly_sold_kg: 11850,
+    monthly_prep_kg: 12730,
+    food_cost: 38190,
+    waste_loss: 2640,
+    gross_profit: 86610,
+    profit_margin_pct: 69.4,
     manager: 'Alex Rivera',
     phone: '+1 (555) 043-4343',
     email: 'restaurant43@wastewatch.io',
@@ -33,6 +40,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 92.1,
     waste_rate_pct: 8.4,
+    monthly_revenue: 142000,
+    monthly_sold_kg: 13200,
+    monthly_prep_kg: 14410,
+    food_cost: 44670,
+    waste_loss: 3750,
+    gross_profit: 97330,
+    profit_margin_pct: 68.5,
     manager: 'Michael Chen',
     phone: '+1 (555) 013-1313',
     email: 'restaurant13@wastewatch.io',
@@ -51,6 +65,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 71.7,
     waste_rate_pct: 7.1,
+    monthly_revenue: 118500,
+    monthly_sold_kg: 10900,
+    monthly_prep_kg: 11730,
+    food_cost: 35190,
+    waste_loss: 2490,
+    gross_profit: 83310,
+    profit_margin_pct: 70.3,
     manager: 'Sarah Jenkins',
     phone: '+1 (555) 010-1010',
     email: 'restaurant10@wastewatch.io',
@@ -69,6 +90,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 66.4,
     waste_rate_pct: 6.8,
+    monthly_revenue: 105200,
+    monthly_sold_kg: 9800,
+    monthly_prep_kg: 10515,
+    food_cost: 31540,
+    waste_loss: 2140,
+    gross_profit: 73660,
+    profit_margin_pct: 70.0,
     manager: 'Marco Rossi',
     phone: '+1 (555) 137-1370',
     email: 'restaurant137@wastewatch.io',
@@ -87,6 +115,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 64.9,
     waste_rate_pct: 6.5,
+    monthly_revenue: 96400,
+    monthly_sold_kg: 9100,
+    monthly_prep_kg: 9735,
+    food_cost: 29200,
+    waste_loss: 1910,
+    gross_profit: 67200,
+    profit_margin_pct: 69.7,
     manager: 'Elena Gilbert',
     phone: '+1 (555) 052-5252',
     email: 'restaurant52@wastewatch.io',
@@ -105,6 +140,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 18.2,
     waste_rate_pct: 1.9,
+    monthly_revenue: 138000,
+    monthly_sold_kg: 9400,
+    monthly_prep_kg: 9580,
+    food_cost: 36400,
+    waste_loss: 680,
+    gross_profit: 101600,
+    profit_margin_pct: 73.6,
     manager: 'Kenji Sato',
     phone: '+1 (555) 064-6464',
     email: 'restaurant64@wastewatch.io',
@@ -123,6 +165,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 19.5,
     waste_rate_pct: 2.1,
+    monthly_revenue: 82500,
+    monthly_sold_kg: 8900,
+    monthly_prep_kg: 9090,
+    food_cost: 20900,
+    waste_loss: 440,
+    gross_profit: 61600,
+    profit_margin_pct: 74.7,
     manager: 'Olivia Brown',
     phone: '+1 (555) 110-1100',
     email: 'restaurant110@wastewatch.io',
@@ -141,6 +190,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 31.4,
     waste_rate_pct: 4.2,
+    monthly_revenue: 104500,
+    monthly_sold_kg: 10100,
+    monthly_prep_kg: 10540,
+    food_cost: 29500,
+    waste_loss: 1230,
+    gross_profit: 75000,
+    profit_margin_pct: 71.8,
     manager: 'David Miller',
     phone: '+1 (555) 011-1111',
     email: 'restaurant11@wastewatch.io',
@@ -159,6 +215,13 @@ export const initialRestaurants: Restaurant[] = [
     status: 'active',
     avg_waste_kg: 58.2,
     waste_rate_pct: 5.9,
+    monthly_revenue: 112000,
+    monthly_sold_kg: 8700,
+    monthly_prep_kg: 9245,
+    food_cost: 34200,
+    waste_loss: 2010,
+    gross_profit: 77800,
+    profit_margin_pct: 69.5,
     manager: 'Laura Vance',
     phone: '+1 (555) 024-2424',
     email: 'restaurant24@wastewatch.io',
@@ -346,6 +409,27 @@ export const networkDailyWaste90d = Array.from({ length: 30 }, (_, i) => {
   }
 })
 
+// Network monthly revenue, food cost, waste cost, and profit
+export const networkMonthlyFinancials = [
+  { month: 'Jan', revenue: 1680000, cogs: 512000, wasteLoss: 62000, profit: 1106000, soldTons: 164, wastedTons: 19 },
+  { month: 'Feb', revenue: 1720000, cogs: 518000, wasteLoss: 58000, profit: 1144000, soldTons: 168, wastedTons: 18 },
+  { month: 'Mar', revenue: 1790000, cogs: 535000, wasteLoss: 54000, profit: 1201000, soldTons: 175, wastedTons: 17 },
+  { month: 'Apr', revenue: 1820000, cogs: 540000, wasteLoss: 49000, profit: 1231000, soldTons: 179, wastedTons: 15 },
+  { month: 'May', revenue: 1890000, cogs: 555000, wasteLoss: 46000, profit: 1289000, soldTons: 186, wastedTons: 14 },
+  { month: 'Jun', revenue: 1940000, cogs: 562000, wasteLoss: 42000, profit: 1336000, soldTons: 192, wastedTons: 13 },
+]
+
+// Cuisine profitability & waste breakdown across 77 locations
+export const cuisineProfitabilityStats = [
+  { cuisine: 'Japanese Sushi', stores: 12, revenue: 395000, profitMargin: 73.6, wasteRate: 1.9, soldKg: 28400 },
+  { cuisine: 'Green Salad Bar', stores: 8, revenue: 210000, profitMargin: 74.7, wasteRate: 2.1, soldKg: 22100 },
+  { cuisine: 'Mediterranean', stores: 14, revenue: 382000, profitMargin: 71.8, wasteRate: 4.2, soldKg: 34500 },
+  { cuisine: 'QuickEats Express', stores: 15, revenue: 412000, profitMargin: 69.7, wasteRate: 6.5, soldKg: 42300 },
+  { cuisine: 'Italian Trattoria', stores: 10, revenue: 320000, profitMargin: 70.0, wasteRate: 6.8, soldKg: 31000 },
+  { cuisine: 'Thai Kitchen', stores: 9, revenue: 298000, profitMargin: 69.4, wasteRate: 6.9, soldKg: 29500 },
+  { cuisine: 'American Diner', stores: 9, revenue: 310000, profitMargin: 68.5, wasteRate: 8.4, soldKg: 32200 },
+]
+
 export const weekdayWasteStats = [
   { day: 'Mon', waste_kg: 27.2, warning: false },
   { day: 'Tue', waste_kg: 29.7, warning: false },
@@ -365,3 +449,25 @@ export const restaurant43WeekDays = [
   { day: 'Sat', waste_kg: 43, status: 'pending' },
   { day: 'Sun', waste_kg: 35, status: 'unrecorded' },
 ]
+
+// Restaurant 43 Daily 30d Financial Ledger (Sold, Wasted, Revenue, Profit)
+export const restaurant43Financial30d = Array.from({ length: 30 }, (_, i) => {
+  const day = i + 1
+  const soldKg = Math.round(380 + Math.sin(i * 0.8) * 45 + (i % 7 === 5 ? 60 : 0))
+  const wastedKg = Math.round(15 + Math.sin(i * 0.5) * 5 + (i % 7 === 5 ? 12 : 0))
+  const prepKg = soldKg + wastedKg
+  const revenue = Math.round(soldKg * 11.20)
+  const cogs = Math.round(prepKg * 3.40)
+  const wasteLoss = Math.round(wastedKg * 3.40)
+  const profit = revenue - cogs
+  return {
+    day: `Day ${day}`,
+    prepKg,
+    soldKg,
+    wastedKg,
+    revenue,
+    cogs,
+    wasteLoss,
+    profit,
+  }
+})

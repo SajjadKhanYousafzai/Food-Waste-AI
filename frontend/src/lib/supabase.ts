@@ -20,6 +20,13 @@ export interface Restaurant {
   status: 'active' | 'inactive'
   avg_waste_kg?: number
   waste_rate_pct?: number
+  monthly_revenue?: number
+  monthly_sold_kg?: number
+  monthly_prep_kg?: number
+  food_cost?: number
+  waste_loss?: number
+  gross_profit?: number
+  profit_margin_pct?: number
   manager: string
   phone: string
   email: string

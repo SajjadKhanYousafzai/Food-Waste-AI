@@ -114,18 +114,42 @@ export default function RestaurantOutcomes() {
             </div>
           </div>
 
-          {/* Computed waste display from wireframe */}
+          {/* Computed waste & Financial Realization display */}
           <div style={{
-            padding: '12px 16px',
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.2)',
-            borderRadius: 10,
-            color: '#fca5a5',
-            fontSize: 14,
-            fontWeight: 600,
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 14,
             marginBottom: 20,
           }}>
-            → Computed waste: <strong style={{ color: '#f87171' }}>{computedWaste1} kg</strong> (prep − sold)
+            <div style={{
+              padding: '14px 18px',
+              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid rgba(239, 68, 68, 0.25)',
+              borderRadius: 12,
+              color: '#fca5a5',
+            }}>
+              <div style={{ fontSize: 12, color: '#f87171', fontWeight: 600 }}>Physical Mass Balance</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#f87171', marginTop: 4 }}>
+                {computedWaste1} kg Wasted
+              </div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{prep1} kg prep − {sold1} kg sold</div>
+            </div>
+
+            <div style={{
+              padding: '14px 18px',
+              background: 'rgba(16, 185, 129, 0.08)',
+              border: '1px solid rgba(16, 185, 129, 0.25)',
+              borderRadius: 12,
+              color: '#6ee7b7',
+            }}>
+              <div style={{ fontSize: 12, color: '#34d399', fontWeight: 600 }}>Financial Realization</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#34d399', marginTop: 4 }}>
+                ${((Number(sold1) || 0) * 12.5 - (Number(prep1) || 0) * 3.8).toFixed(2)} Net Profit
+              </div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                Gross Revenue: ${((Number(sold1) || 0) * 12.5).toFixed(2)} • Waste Cost: ${((Number(computedWaste1) || 0) * 3.8).toFixed(2)}
+              </div>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 12 }}>

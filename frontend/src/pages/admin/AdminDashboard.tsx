@@ -1,14 +1,21 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   TrendingUp,
   TrendingDown,
   AlertTriangle,
   Info,
-  ArrowUpRight,
+  DollarSign,
+  Scale,
   Sparkles,
+  Search,
   ChevronRight,
   ShieldAlert,
+  ArrowRight,
+  PieChart as PieIcon,
+  BarChart3,
+  Building2,
+  Store,
 } from 'lucide-react'
 import {
   LineChart,
@@ -18,11 +25,37 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  Legend,
 } from 'recharts'
-import { networkDailyWaste90d, weekdayWasteStats } from '../../lib/seedData'
+import {
+  networkDailyWaste90d,
+  weekdayWasteStats,
+  networkMonthlyFinancials,
+  cuisineProfitabilityStats,
+  initialRestaurants,
+} from '../../lib/seedData'
+import { dataStore } from '../../lib/dataStore'
+import { Restaurant } from '../../lib/supabase'
 
 export default function AdminDashboard() {
+  const navigate = useNavigate()
   const [period, setPeriod] = useState('90d')
+  const [dashboardMode, setDashboardMode] = useState<'finance' | 'operations'>('finance')
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(initialRestaurants)
+  const [selectedRestId, setSelectedRestId] = useState<string>('rest-43-uuid')
+  const [searchTerm, setSearchTerm] = useState('')
+
+  useEffect(() => {
+    dataStore.getRestaurants().then(res => {
+      if (res && res.length > 0) setRestaurants(res)
+    })
+  }, [])
+
+  const selectedRestaurant = restaurants.find(r => r.id === selectedRestId) || restaurants[0]
 
   const topWorst = [
     { rank: 1, id: 13, name: 'Restaurant 13', waste: '92.1 kg/day', rate: '8.4 %', link: '/admin/restaurants/rest-13-uuid' },
@@ -32,28 +65,81 @@ export default function AdminDashboard() {
     { rank: 5, id: 52, name: 'Restaurant 52', waste: '64.9 kg/day', rate: '6.5 %', link: '/admin/restaurants/rest-52-uuid' },
   ]
 
+  // Filter restaurants for explorer dropdown
+  const filteredRestList = restaurants.filter(r =>
+    r.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    String(r.code || '').includes(searchTerm) ||
+    r.city.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto' }}>
-      {/* Page Title & Period Filter */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
+    <div style={{ maxWidth: 1440, margin: '0 auto' }}>
+      {/* Top Page Header */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-            Network Overview
-          </h1>
-          <p style={{ color: '#94a3b8', fontSize: 13, margin: '4px 0 0' }}>
-            Real-time waste telemetry & AI efficiency across all affiliated restaurants
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h1 style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.5px' }}>
+              Network Overview & ERP Telemetry
+            </h1>
+            <span style={{ fontSize: 11, background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', padding: '3px 10px', borderRadius: 999, fontWeight: 700, border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+              77 Locations
+            </span>
+          </div>
+          <p style={{ color: '#94a3b8', fontSize: 13, margin: '6px 0 0' }}>
+            Enterprise executive intelligence: track physical food conversion (Sold vs Waste) and dollarized profit margins
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 13, color: '#94a3b8' }}>Period:</span>
+        {/* Controls: Mode Switcher + Period Filter */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Mode Switcher */}
+          <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.05)', padding: 4, borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+            <button
+              onClick={() => setDashboardMode('finance')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 14px',
+                borderRadius: 8,
+                background: dashboardMode === 'finance' ? '#3b82f6' : 'transparent',
+                color: dashboardMode === 'finance' ? '#ffffff' : '#94a3b8',
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <DollarSign size={14} /> Revenue & Profit
+            </button>
+            <button
+              onClick={() => setDashboardMode('operations')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 14px',
+                borderRadius: 8,
+                background: dashboardMode === 'operations' ? '#10b981' : 'transparent',
+                color: dashboardMode === 'operations' ? '#ffffff' : '#94a3b8',
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <Scale size={14} /> Waste & Mass Flow
+            </button>
+          </div>
+
+          {/* Period selector */}
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
             style={{
               padding: '8px 14px',
               borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.05)',
+              background: '#0b1120',
               border: '1px solid rgba(255, 255, 255, 0.12)',
               color: '#f8fafc',
               fontSize: 13,
@@ -68,46 +154,338 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18, marginBottom: 28 }}>
-        {/* Card 1: 77 Restaurants active */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.5px' }}>77</div>
-          <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Restaurants active</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-            ▲ +2 <span style={{ color: '#64748b', fontWeight: 400 }}>from last month</span>
+      {/* KPI Cards (Dynamic based on Mode) */}
+      {dashboardMode === 'finance' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18, marginBottom: 28 }}>
+          {/* Total Revenue */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: 16, padding: 22 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
+              <span>Total Network Revenue</span>
+              <span style={{ color: '#60a5fa' }}>Monthly</span>
+            </div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>$1,940,000</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▲ +8.4% <span style={{ color: '#64748b', fontWeight: 400 }}>vs previous quarter</span>
+            </div>
+          </div>
+
+          {/* Food Sold (Tons) */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: 16, padding: 22 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
+              <span>Food Sold (Actuals)</span>
+              <span style={{ color: '#34d399' }}>Conversion</span>
+            </div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>192.4 tons</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▲ 93.7% <span style={{ color: '#64748b', fontWeight: 400 }}>food mass sold</span>
+            </div>
+          </div>
+
+          {/* Waste Cost Loss Incurred */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: 16, padding: 22 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
+              <span>Waste Dollar Loss</span>
+              <span style={{ color: '#f87171' }}>COGS Leakage</span>
+            </div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f87171', marginTop: 8 }}>$42,000</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▼ −$14,600 <span style={{ color: '#64748b', fontWeight: 400 }}>reduced by ML model</span>
+            </div>
+          </div>
+
+          {/* Net Gross Profit */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(168, 85, 247, 0.25)', borderRadius: 16, padding: 22 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
+              <span>Gross Profit Realized</span>
+              <span style={{ color: '#c084fc' }}>68.9% Margin</span>
+            </div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>$1,336,000</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▲ +$182,300 <span style={{ color: '#64748b', fontWeight: 400 }}>added to EBITDA</span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18, marginBottom: 28 }}>
+          {/* Card 1: 77 Restaurants active */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>77</div>
+            <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Restaurants active</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▲ +2 <span style={{ color: '#64748b', fontWeight: 400 }}>from last month</span>
+            </div>
+          </div>
+
+          {/* Card 2: 33.56 kg Avg daily waste */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>33.56 kg</div>
+            <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Avg daily waste</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▼ −1.2 kg <span style={{ color: '#64748b', fontWeight: 400 }}>reduction</span>
+            </div>
+          </div>
+
+          {/* Card 3: 7.03 % Waste rate */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>7.03 %</div>
+            <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Waste rate</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f87171', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              ▲ +0.3 % <span style={{ color: '#64748b', fontWeight: 400 }}>vs target 6.5%</span>
+            </div>
+          </div>
+
+          {/* Card 4: 545.8 t Total waste */}
+          <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>545.8 t</div>
+            <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Total waste (period)</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#60a5fa', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              Network sum <span style={{ color: '#64748b', fontWeight: 400 }}>(90 days)</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── INTERACTIVE MODULE: EXPLORE ANY RESTAURANT ────────────────────────────── */}
+      <div style={{
+        background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(11, 17, 32, 0.95))',
+        border: '1px solid rgba(59, 130, 246, 0.3)',
+        borderRadius: 20,
+        padding: 26,
+        marginBottom: 28,
+        boxShadow: '0 15px 30px rgba(0, 0, 0, 0.5)',
+      }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 20, borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(59, 130, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
+              <Store size={20} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                Explore Individual Restaurant Telemetry
+              </h2>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                Select any location to drill down into its mass conversion, sales, food cost, and profit
+              </span>
+            </div>
+          </div>
+
+          {/* Restaurant Selector & Search */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <select
+              value={selectedRestId}
+              onChange={(e) => setSelectedRestId(e.target.value)}
+              style={{
+                padding: '9px 16px',
+                borderRadius: 10,
+                background: '#1e293b',
+                border: '1px solid rgba(59, 130, 246, 0.4)',
+                color: '#f8fafc',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+                outline: 'none',
+              }}
+            >
+              {restaurants.map(r => (
+                <option key={r.id} value={r.id}>
+                  #{r.code || r.name.replace(/\D/g, '')} — {r.name} ({r.cuisine || 'Cuisine'} • City {r.city_code || r.city})
+                </option>
+              ))}
+            </select>
+
+            <Link
+              to={`/admin/restaurants/${selectedRestaurant.id}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '9px 16px',
+                borderRadius: 10,
+                background: 'rgba(59, 130, 246, 0.15)',
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+                color: '#60a5fa',
+                fontSize: 13,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Full Profile <ArrowRight size={14} />
+            </Link>
           </div>
         </div>
 
-        {/* Card 2: 33.56 kg Avg daily waste */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.5px' }}>33.56 kg</div>
-          <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Avg daily waste</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-            ▼ −1.2 kg <span style={{ color: '#64748b', fontWeight: 400 }}>reduction</span>
+        {/* Selected Restaurant Financial & Operational Metrics Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+          {/* Revenue */}
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>Monthly Revenue</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#f8fafc', marginTop: 4 }}>
+              ${(selectedRestaurant.monthly_revenue || 124800).toLocaleString()}
+            </div>
+            <div style={{ fontSize: 11, color: '#34d399', marginTop: 4 }}>Gross intake</div>
           </div>
-        </div>
 
-        {/* Card 3: 7.03 % Waste rate */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.5px' }}>7.03 %</div>
-          <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Waste rate</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f87171', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-            ▲ +0.3 % <span style={{ color: '#64748b', fontWeight: 400 }}>vs target 6.5%</span>
+          {/* Food Sold */}
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>Food Sold (kg)</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#38bdf8', marginTop: 4 }}>
+              {(selectedRestaurant.monthly_sold_kg || 11850).toLocaleString()} kg
+            </div>
+            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>From {selectedRestaurant.monthly_prep_kg || 12730} kg prep</div>
           </div>
-        </div>
 
-        {/* Card 4: 545.8 t Total waste */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.5px' }}>545.8 t</div>
-          <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Total waste (period)</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#60a5fa', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-            Network sum <span style={{ color: '#64748b', fontWeight: 400 }}>(90 days)</span>
+          {/* Food Waste */}
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>Avg Daily Waste</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#f87171', marginTop: 4 }}>
+              {selectedRestaurant.avg_waste_kg || 80.8} kg
+            </div>
+            <div style={{ fontSize: 11, color: '#f87171', marginTop: 4 }}>{selectedRestaurant.waste_rate_pct || 6.9}% waste rate</div>
+          </div>
+
+          {/* Waste Loss Cost */}
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>Waste Dollar Loss</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#f59e0b', marginTop: 4 }}>
+              ${(selectedRestaurant.waste_loss || 2640).toLocaleString()}
+            </div>
+            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>Raw material loss</div>
+          </div>
+
+          {/* Gross Profit & Margin */}
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>Gross Profit</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: '#34d399', marginTop: 4 }}>
+              ${(selectedRestaurant.gross_profit || 86610).toLocaleString()}
+            </div>
+            <div style={{ fontSize: 11, color: '#34d399', fontWeight: 700, marginTop: 4 }}>
+              {selectedRestaurant.profit_margin_pct || 69.4}% Margin
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Row 2: Daily Network Waste (90d) & Waste by Weekday */}
+      {/* Row: Visualizations (Revenue vs Cost vs Profit & Cuisine Comparison) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: 20, marginBottom: 28 }}>
+        {/* Chart 1: Monthly Financials Trend */}
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <div>
+              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+                Network Revenue, Food Cost & Gross Profit ($)
+              </h3>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>6-month chronological financial trend</span>
+            </div>
+            <span style={{ fontSize: 12, color: '#34d399', fontWeight: 600 }}>▲ +18.2% EBITDA</span>
+          </div>
+
+          <div style={{ height: 260, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={networkMonthlyFinancials}>
+                <defs>
+                  <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#34d399" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#34d399" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+                <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                <YAxis stroke="#64748b" fontSize={11} tickFormatter={(val) => `$${val / 1000}k`} />
+                <Tooltip
+                  contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                  formatter={(val: any) => [`$${Number(val).toLocaleString()}`, '']}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" name="Gross Revenue" />
+                <Area type="monotone" dataKey="profit" stroke="#34d399" strokeWidth={2.5} fillOpacity={1} fill="url(#colorProfit)" name="Net Profit" />
+                <Line type="monotone" dataKey="cogs" stroke="#f59e0b" strokeWidth={2} strokeDasharray="3 3" name="Food Cost (COGS)" />
+                <Line type="monotone" dataKey="wasteLoss" stroke="#ef4444" strokeWidth={2} name="Waste Loss ($)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Chart 2: Mass Flow: Food Sold vs Food Wasted (Tons) */}
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <div>
+              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+                Food Mass Flow: Sold vs Wasted (Tons)
+              </h3>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Physical mass conversion efficiency across 77 kitchens</span>
+            </div>
+            <span style={{ fontSize: 12, color: '#38bdf8', fontWeight: 600 }}>93.7% Sold Rate</span>
+          </div>
+
+          <div style={{ height: 260, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={networkMonthlyFinancials}>
+                <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+                <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                <YAxis stroke="#64748b" fontSize={11} domain={[0, 220]} tickFormatter={(val) => `${val} t`} />
+                <Tooltip
+                  contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                  formatter={(val: any) => [`${val} tons`, '']}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="soldTons" fill="#38bdf8" radius={[4, 4, 0, 0]} name="Food Sold (t)" />
+                <Bar dataKey="wastedTons" fill="#f87171" radius={[4, 4, 0, 0]} name="Food Wasted (t)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Row: Profitability by Cuisine Category */}
+      <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, marginBottom: 28 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+            Profitability & Waste Rate by Culinary Category
+          </h3>
+          <span style={{ fontSize: 12, color: '#94a3b8' }}>Category Benchmarking</span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
+          {cuisineProfitabilityStats.map((c) => (
+            <div
+              key={c.cuisine}
+              style={{
+                padding: '16px 18px',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(255, 255, 255, 0.06)',
+                borderRadius: 12,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <strong style={{ color: '#f8fafc', fontSize: 14 }}>{c.cuisine}</strong>
+                <span style={{ fontSize: 11, background: 'rgba(255, 255, 255, 0.06)', padding: '2px 8px', borderRadius: 999, color: '#94a3b8' }}>
+                  {c.stores} stores
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                <span style={{ color: '#94a3b8' }}>Monthly Rev:</span>
+                <span style={{ fontWeight: 600, color: '#f8fafc' }}>${c.revenue.toLocaleString()}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                <span style={{ color: '#94a3b8' }}>Profit Margin:</span>
+                <span style={{ fontWeight: 700, color: '#34d399' }}>{c.profitMargin}%</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                <span style={{ color: '#94a3b8' }}>Waste Rate:</span>
+                <span style={{ fontWeight: 700, color: c.wasteRate > 6 ? '#f87171' : '#34d399' }}>
+                  {c.wasteRate}%
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Row 3: Daily Network Waste (90d) & Waste by Weekday (Original Wireframe) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 20, marginBottom: 28 }}>
         {/* Daily Network Waste Chart */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
@@ -118,7 +496,7 @@ export default function AdminDashboard() {
             <span style={{ fontSize: 12, color: '#94a3b8' }}>kg / restaurant / day</span>
           </div>
 
-          <div style={{ height: 240, width: '100%' }}>
+          <div style={{ height: 220, width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={networkDailyWaste90d}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
@@ -135,23 +513,23 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Waste by Weekday (matching wireframe) */}
+        {/* Waste by Weekday */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
               Waste by weekday
             </h3>
-            <span style={{ fontSize: 12, color: '#94a3b8' }}>Saturday Peak Warning</span>
+            <span style={{ fontSize: 12, color: '#f87171' }}>Saturday Peak Warning</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {weekdayWasteStats.map((item) => {
               const maxVal = 50
               const pct = (item.waste_kg / maxVal) * 100
               return (
                 <div key={item.day} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                   <span style={{ width: 36, fontSize: 13, fontWeight: 600, color: '#94a3b8' }}>{item.day}</span>
-                  <div style={{ flex: 1, height: 16, background: 'rgba(255,255,255,0.06)', borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ flex: 1, height: 14, background: 'rgba(255,255,255,0.06)', borderRadius: 4, overflow: 'hidden' }}>
                     <div
                       style={{
                         height: '100%',
@@ -171,13 +549,13 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Row 3: Top 10 worst restaurants & Alerts */}
+      {/* Row 4: Top 10 worst restaurants & Alerts */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 20, marginBottom: 28 }}>
         {/* Top 10 worst restaurants */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-              Top 10 worst restaurants
+              Top 10 worst restaurants (highest waste rate)
             </h3>
             <Link to="/admin/restaurants" style={{ color: '#60a5fa', fontSize: 13, textDecoration: 'none', fontWeight: 600 }}>
               View all →
@@ -220,7 +598,7 @@ export default function AdminDashboard() {
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 8 }}>
-              🔔 Alerts
+              🔔 System Alerts
             </h3>
             <span style={{ color: '#60a5fa', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
               Manage alerts →
@@ -233,7 +611,7 @@ export default function AdminDashboard() {
                 <AlertTriangle size={16} /> #43 waste rate 8.4%
               </div>
               <div style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4, paddingLeft: 24 }}>
-                Ranked in top 5% worst in network. Critical review advised.
+                Ranked in top 5% worst in network. Cost leakage: $2,640/month.
               </div>
             </div>
 
@@ -258,17 +636,17 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Row 4: Simulated Impact (last 90 days) banner from wireframe */}
+      {/* Row 5: Simulated Impact banner */}
       <div style={{
-        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(6, 182, 212, 0.1))',
-        border: '1px solid rgba(16, 185, 129, 0.25)',
+        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.12))',
+        border: '1px solid rgba(16, 185, 129, 0.3)',
         borderRadius: 16,
         padding: '24px 28px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
           <Sparkles size={20} style={{ color: '#34d399' }} />
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-            Simulated impact (last 90 days)
+            Simulated economic impact (last 90 days)
           </h3>
         </div>
 
@@ -282,12 +660,12 @@ export default function AdminDashboard() {
           </div>
           <div style={{ color: '#475569' }}>|</div>
           <div>
-            Cost saved: <span style={{ color: '#f59e0b', fontWeight: 800 }}>$328,400</span>
+            EBITDA Cost Saved: <span style={{ color: '#f59e0b', fontWeight: 800 }}>$328,400</span>
           </div>
         </div>
 
         <div style={{ fontSize: 12, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span>ⓘ</span> Simulation outcomes calculated under Newsvendor Critical Ratio CR=0.75 (c_stockout=3, c_waste=1). Not measured historically.
+          <span>ⓘ</span> Simulation outcomes calculated under Newsvendor Critical Ratio CR=0.75 (c_stockout=3, c_waste=1).
         </div>
       </div>
     </div>
