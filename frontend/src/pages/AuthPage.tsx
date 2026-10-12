@@ -47,7 +47,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div style={{
+    <div className="auth-screen" style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -57,7 +57,7 @@ export default function AuthPage() {
       fontFamily: 'Inter, system-ui, sans-serif',
       color: '#f8fafc',
     }}>
-      <div style={{
+      <div className="auth-panel" style={{
         width: '100%',
         maxWidth: 440,
         background: 'rgba(15, 23, 42, 0.85)',
@@ -105,7 +105,7 @@ export default function AuthPage() {
         </div>
 
         {/* Role Picker (matching wireframe) */}
-        <div style={{
+        <div className="auth-role-picker" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

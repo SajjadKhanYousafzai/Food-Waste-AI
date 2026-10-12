@@ -84,7 +84,7 @@ export default function Analytics() {
   ] : []
 
   return (
-    <div className="page-content">
+    <div className="page-content analytics-page">
       <div className="page-header">
         <h1>Analytics</h1>
         <p>Visual insights into food waste trends and ML model performance</p>

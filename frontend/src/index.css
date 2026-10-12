@@ -433,11 +433,13 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
+  min-width: 620px;
 }
 
 thead { background: rgba(99,102,241,0.06); }
@@ -763,4 +765,414 @@ tbody tr:hover { background: rgba(99,102,241,0.05); }
   .main-content { margin-left: 0; padding: 20px 16px; }
   .main-content::before { left: 0; }
   .grid-4, .grid-3, .grid-2, .grid-2-1 { grid-template-columns: 1fr; }
+}
+
+/* Portal layouts use inline styles for their visual theme, so these shared
+   hooks provide the responsive structure without changing that theme. */
+.portal-content {
+  min-width: 0;
+}
+
+.portal-content > * {
+  min-width: 0;
+}
+
+.portal-content img,
+.portal-content svg,
+.portal-content canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .portal-layout {
+    display: block !important;
+  }
+
+  .portal-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0;
+    position: relative !important;
+  }
+
+  .portal-sidebar nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px !important;
+    padding: 12px !important;
+  }
+
+  .portal-sidebar nav a {
+    min-width: 0;
+    padding: 10px 12px !important;
+  }
+
+  .portal-sidebar > div:last-child {
+    padding: 12px !important;
+  }
+
+  .portal-main {
+    width: 100%;
+  }
+
+  .portal-header {
+    height: auto !important;
+    min-height: 64px;
+    padding: 12px 16px !important;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .portal-header > * {
+    min-width: 0;
+  }
+
+  .portal-header > :first-child {
+    flex: 1 1 220px;
+  }
+
+  .portal-header > :last-child {
+    flex: 0 1 auto;
+  }
+
+  .portal-header [style*="width: 320px"] {
+    width: min(100%, 320px) !important;
+  }
+
+  .portal-content {
+    padding: 20px 16px !important;
+    overflow-x: hidden;
+  }
+
+  .portal-content [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .portal-content [style*="justify-content: space-between"] {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .portal-content .glass-card,
+  .portal-content .stat-card {
+    padding: 18px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .topbar > * {
+    min-width: 0;
+  }
+
+  .topbar .page-header {
+    flex: 1 1 220px;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+  }
+
+  .prediction-value {
+    font-size: 38px;
+  }
+
+  .table-toolbar {
+    align-items: stretch;
+  }
+
+  .search-input-wrap {
+    min-width: 100%;
+  }
+
+  .modal {
+    padding: 20px;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 120px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .portal-sidebar nav {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-header > :last-child {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .portal-content {
+    padding: 16px 12px !important;
+  }
+
+  .glass-card,
+  .stat-card {
+    border-radius: 12px;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Page-specific responsive safeguards for inline-styled screens. */
+.analytics-page .glass-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.analytics-page .recharts-responsive-container {
+  min-width: 0;
+}
+
+.admin-analytics-page {
+  min-width: 0;
+}
+
+.admin-analytics-heatmaps > div {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.admin-analytics-heatmaps table {
+  min-width: 360px;
+}
+
+.admin-dashboard-page {
+  min-width: 0;
+}
+
+.restaurant-explorer {
+  min-width: 0;
+}
+
+.restaurant-explorer-controls select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.landing-page {
+  min-width: 0;
+}
+
+.landing-page > nav > div:first-child {
+  min-width: 0;
+}
+
+.landing-page > nav > div:first-child > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-screen,
+.auth-panel {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .landing-nav {
+    align-items: flex-start !important;
+    gap: 16px;
+    padding: 16px !important;
+    flex-wrap: wrap;
+  }
+
+  .landing-nav > div:first-child {
+    flex: 1 1 180px;
+  }
+
+  .landing-nav > div:last-child {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  .landing-nav > div:last-child a,
+  .landing-nav > div:last-child button {
+    justify-content: center;
+    min-width: 0;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .landing-page > div {
+    padding: 48px 16px 36px !important;
+  }
+
+  .landing-page > div h1 {
+    font-size: clamp(32px, 11vw, 48px) !important;
+  }
+
+  .landing-page > div > div[style*="minmax(320px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .landing-page > div > div[style*="minmax(320px"] > div {
+    padding: 22px !important;
+  }
+
+  .auth-screen {
+    align-items: flex-start !important;
+    padding: 16px !important;
+    overflow-y: auto;
+  }
+
+  .auth-panel {
+    margin: 16px 0;
+    padding: 52px 20px 24px !important;
+    border-radius: 16px !important;
+  }
+
+  .auth-role-picker {
+    gap: 12px !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap;
+  }
+
+  .auth-role-picker > span {
+    width: 100%;
+    text-align: center;
+  }
+
+  .analytics-page .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analytics-page .glass-card {
+    padding: 16px;
+  }
+
+  .admin-analytics-header {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .admin-analytics-period {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .admin-analytics-period select {
+    flex: 1;
+  }
+
+  .admin-analytics-filters {
+    align-items: stretch !important;
+    flex-wrap: wrap;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+
+  .admin-analytics-filters > span {
+    width: 100%;
+  }
+
+  .admin-analytics-filters > div {
+    flex: 1 1 140px;
+    justify-content: space-between;
+  }
+
+  .admin-analytics-filters select {
+    max-width: 100%;
+  }
+
+  .admin-analytics-heatmaps {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-analytics-heatmaps > div {
+    padding: 16px !important;
+  }
+
+  .admin-analytics-heatmaps > div > div:first-child {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .admin-dashboard-header {
+    align-items: stretch !important;
+  }
+
+  .admin-dashboard-header > :first-child {
+    width: 100%;
+  }
+
+  .admin-dashboard-header h1 {
+    font-size: 21px !important;
+    line-height: 1.25;
+  }
+
+  .admin-dashboard-controls {
+    width: 100%;
+    align-items: stretch !important;
+    flex-wrap: wrap;
+  }
+
+  .admin-dashboard-controls > div {
+    flex: 1 1 100%;
+  }
+
+  .admin-dashboard-controls > div button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .admin-dashboard-controls > select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .restaurant-explorer {
+    padding: 18px !important;
+  }
+
+  .restaurant-explorer-controls {
+    width: 100%;
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+
+  .restaurant-explorer-controls select,
+  .restaurant-explorer-controls a {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .landing-nav > div:last-child {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-page > div > div[style*="minmax(200px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .auth-panel {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .admin-dashboard-controls > div {
+    flex-direction: column;
+  }
 }

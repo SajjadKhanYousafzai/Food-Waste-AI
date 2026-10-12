@@ -36,9 +36,9 @@ export default function AdminLayout() {
   ]
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div className="portal-layout" style={{ display: 'flex', minHeight: '100vh', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
       {/* Sidebar */}
-      <aside style={{
+      <aside className="portal-sidebar" style={{
         width: 250,
         background: '#090d16',
         borderRight: '1px solid rgba(255, 255, 255, 0.08)',
@@ -120,9 +120,9 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div className="portal-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Top Header matching wireframe: 🌿 WasteWatch [Admin] | Search... | 🔔 3 | 👤 Admin ▼ */}
-        <header style={{
+        <header className="portal-header" style={{
           height: 64,
           background: 'rgba(9, 13, 22, 0.8)',
           backdropFilter: 'blur(20px)',
@@ -303,7 +303,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Page Content Outlet */}
-        <main style={{ flex: 1, padding: '32px 36px', overflowY: 'auto' }}>
+        <main className="portal-content" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto' }}>
           <Outlet />
         </main>
       </div>

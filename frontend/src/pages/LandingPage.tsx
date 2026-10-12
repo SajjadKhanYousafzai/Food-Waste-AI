@@ -17,9 +17,9 @@ export default function LandingPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at 50% 10%, rgba(16,185,129,0.15) 0%, #030712 70%)', color: '#f8fafc', overflowX: 'hidden' }}>
+    <div className="landing-page" style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at 50% 10%, rgba(16,185,129,0.15) 0%, #030712 70%)', color: '#f8fafc', overflowX: 'hidden' }}>
       {/* Top Navbar */}
-      <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', borderBottom: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(20px)' }}>
+      <nav className="landing-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 48px', borderBottom: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(20px)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 22, fontWeight: 700, letterSpacing: '-0.5px' }}>
           <span style={{ fontSize: 26 }}>🌿</span>
           <span style={{ background: 'linear-gradient(135deg, #34d399, #10b981)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>

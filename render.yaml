@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: food-waste-ai-api
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: .
+    buildCommand: pip install -r requirements_render.txt
+    startCommand: uvicorn app.api:app --host 0.0.0.0 --port $PORT --workers 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+    healthCheckPath: /health

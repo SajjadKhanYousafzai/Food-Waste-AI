@@ -57,9 +57,9 @@ export default function AdminAnalytics() {
   ]
 
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+    <div className="admin-analytics-page" style={{ maxWidth: 1400, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div className="admin-analytics-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
             Analytics
@@ -69,7 +69,7 @@ export default function AdminAnalytics() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="admin-analytics-period" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 13, color: '#94a3b8' }}>Period:</span>
           <select
             value={period}
@@ -84,7 +84,7 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Filter Row */}
-      <div style={{
+      <div className="admin-analytics-filters" style={{
         display: 'flex',
         alignItems: 'center',
         gap: 20,
@@ -126,7 +126,7 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Two Heatmaps Grid (matching wireframe) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(440px, 1fr))', gap: 20, marginBottom: 28 }}>
+      <div className="admin-analytics-heatmaps" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(440px, 1fr))', gap: 20, marginBottom: 28 }}>
         {/* Heatmap 1: Weekday x Week */}
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>

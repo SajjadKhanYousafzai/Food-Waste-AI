@@ -167,9 +167,9 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div style={{ maxWidth: 1440, margin: '0 auto' }}>
+    <div className="admin-dashboard-page" style={{ maxWidth: 1440, margin: '0 auto' }}>
       {/* Top Page Header */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 28 }}>
+      <div className="admin-dashboard-header" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 28 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h1 style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.5px' }}>
@@ -185,7 +185,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Controls: Mode Switcher + Period Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="admin-dashboard-controls" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* Mode Switcher */}
           <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.05)', padding: 4, borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.1)' }}>
             <button
@@ -340,7 +340,7 @@ export default function AdminDashboard() {
       )}
 
       {/* ── INTERACTIVE MODULE: EXPLORE ANY RESTAURANT ────────────────────────────── */}
-      <div style={{
+      <div className="restaurant-explorer" style={{
         background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(11, 17, 32, 0.95))',
         border: '1px solid rgba(59, 130, 246, 0.3)',
         borderRadius: 20,
@@ -349,7 +349,7 @@ export default function AdminDashboard() {
         boxShadow: '0 15px 30px rgba(0, 0, 0, 0.5)',
       }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 20, borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="restaurant-explorer-controls" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(59, 130, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
               <Store size={20} />
             </div>
