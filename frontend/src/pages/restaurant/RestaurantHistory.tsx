@@ -45,7 +45,7 @@ export default function RestaurantHistory() {
     if (statusFilter !== 'All' && p.status !== statusFilter.toLowerCase()) return false
     if (search.trim() && !p.date.includes(search.trim())) return false
     return true
-  })
+  }).slice(0, dateRange === '30d' ? 10 : dateRange === '90d' ? 25 : undefined)
 
   // Format outcome badge matching wireframe
   const getOutcomeBadge = (p: Prediction) => {
@@ -129,7 +129,12 @@ export default function RestaurantHistory() {
           <span>Date range:</span>
           <select
             value={dateRange}
-            onChange={e => setDateRange(e.target.value)}
+            onChange={e => {
+              const val = e.target.value
+              setDateRange(val)
+              const label = val === '30d' ? 'Last 30 days' : val === '90d' ? 'Last 90 days' : 'All time'
+              toast.success(`History filtered for: ${label}`)
+            }}
             style={{ padding: '6px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f8fafc', fontSize: 13 }}
           >
             <option value="30d">Last 30 days</option>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
 import {
   TrendingUp,
   TrendingDown,
@@ -43,7 +44,7 @@ import { Restaurant } from '../../lib/supabase'
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
-  const [period, setPeriod] = useState('90d')
+  const [period, setPeriod] = useState<'30d' | '90d' | '1y'>('90d')
   const [dashboardMode, setDashboardMode] = useState<'finance' | 'operations'>('finance')
   const [restaurants, setRestaurants] = useState<Restaurant[]>(initialRestaurants)
   const [selectedRestId, setSelectedRestId] = useState<string>('rest-43-uuid')
@@ -54,6 +55,93 @@ export default function AdminDashboard() {
       if (res && res.length > 0) setRestaurants(res)
     })
   }, [])
+
+  // Period-reactive configurations
+  const periodConfig = {
+    '30d': {
+      label: 'Last 30 days',
+      periodSubtitle: '(30 days)',
+      activeDelta: '+1 store',
+      avgDailyWaste: '32.10 kg',
+      avgWasteDelta: '−1.8 kg',
+      wasteRate: '6.85 %',
+      rateDelta: '▼ −0.2%',
+      rateDeltaColor: '#34d399',
+      totalWastePeriod: '181.9 t',
+      revenue: '$645,000',
+      revenuePeriodType: 'Monthly',
+      revenueDelta: '+4.2% MoM',
+      soldTons: '64.1 tons',
+      soldConversionRate: '94.2%',
+      wasteDollarLoss: '$14,000',
+      wasteSavings: '−$5,200 saved by ML',
+      grossProfit: '$445,000',
+      profitMargin: '69.0%',
+      profitDelta: '+$58,000 EBITDA uplift',
+      co2eAvoided: '253.2 t',
+      costSaved: '$109,400',
+      financialData: networkMonthlyFinancials.slice(3, 6),
+      dailyWasteData: networkDailyWaste90d.slice(-30),
+      chartSlice: 10,
+    },
+    '90d': {
+      label: 'Last 90 days',
+      periodSubtitle: '(90 days)',
+      activeDelta: '+2 from last month',
+      avgDailyWaste: '33.56 kg',
+      avgWasteDelta: '−1.2 kg',
+      wasteRate: '7.03 %',
+      rateDelta: '▲ +0.3%',
+      rateDeltaColor: '#f87171',
+      totalWastePeriod: '545.8 t',
+      revenue: '$1,940,000',
+      revenuePeriodType: 'Quarterly',
+      revenueDelta: '+8.4% vs prev quarter',
+      soldTons: '192.4 tons',
+      soldConversionRate: '93.7%',
+      wasteDollarLoss: '$42,000',
+      wasteSavings: '−$14,600 reduced by ML',
+      grossProfit: '$1,336,000',
+      profitMargin: '68.9%',
+      profitDelta: '+$182,300 added to EBITDA',
+      co2eAvoided: '759.6 t',
+      costSaved: '$328,400',
+      financialData: networkMonthlyFinancials,
+      dailyWasteData: networkDailyWaste90d,
+      chartSlice: 30,
+    },
+    '1y': {
+      label: 'Last 12 months',
+      periodSubtitle: '(12 months)',
+      activeDelta: '+12 annual expansion',
+      avgDailyWaste: '34.80 kg',
+      avgWasteDelta: '−3.4 kg annual',
+      wasteRate: '7.20 %',
+      rateDelta: '▼ −0.5% annual',
+      rateDeltaColor: '#34d399',
+      totalWastePeriod: '2,183.2 t',
+      revenue: '$7,760,000',
+      revenuePeriodType: 'Annual',
+      revenueDelta: '+24.6% YoY growth',
+      soldTons: '769.6 tons',
+      soldConversionRate: '92.9%',
+      wasteDollarLoss: '$168,000',
+      wasteSavings: '−$62,400 annual ML impact',
+      grossProfit: '$5,344,000',
+      profitMargin: '68.8%',
+      profitDelta: '+$748,000 annual uplift',
+      co2eAvoided: '3,038.4 t',
+      costSaved: '$1,313,600',
+      financialData: [
+        { month: 'Q1', revenue: 1820000, profit: 1240000, cogs: 520000, wasteLoss: 41000, soldTons: 178, wastedTons: 13.2 },
+        { month: 'Q2', revenue: 1910000, profit: 1310000, cogs: 540000, wasteLoss: 39500, soldTons: 188, wastedTons: 12.8 },
+        { month: 'Q3', revenue: 1990000, profit: 1370000, cogs: 565000, wasteLoss: 38200, soldTons: 196, wastedTons: 12.1 },
+        { month: 'Q4', revenue: 2040000, profit: 1424000, cogs: 575000, wasteLoss: 37100, soldTons: 207, wastedTons: 11.7 },
+      ],
+      dailyWasteData: networkDailyWaste90d,
+      chartSlice: 30,
+    },
+  }[period]
 
   const selectedRestaurant = restaurants.find(r => r.id === selectedRestId) || restaurants[0]
 
@@ -71,6 +159,12 @@ export default function AdminDashboard() {
     String(r.code || '').includes(searchTerm) ||
     r.city.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  const handlePeriodChange = (newPeriod: '30d' | '90d' | '1y') => {
+    setPeriod(newPeriod)
+    const label = newPeriod === '30d' ? 'Last 30 days' : newPeriod === '90d' ? 'Last 90 days' : 'Last 12 months'
+    toast.success(`Dashboard recalibrated for: ${label}`)
+  }
 
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto' }}>
@@ -135,7 +229,7 @@ export default function AdminDashboard() {
           {/* Period selector */}
           <select
             value={period}
-            onChange={(e) => setPeriod(e.target.value)}
+            onChange={(e) => handlePeriodChange(e.target.value as '30d' | '90d' | '1y')}
             style={{
               padding: '8px 14px',
               borderRadius: 8,
@@ -154,18 +248,18 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* KPI Cards (Dynamic based on Mode) */}
+      {/* KPI Cards (Dynamic based on Mode and Period) */}
       {dashboardMode === 'finance' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 18, marginBottom: 28 }}>
           {/* Total Revenue */}
           <div style={{ background: '#0b1120', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: 16, padding: 22 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
               <span>Total Network Revenue</span>
-              <span style={{ color: '#60a5fa' }}>Monthly</span>
+              <span style={{ color: '#60a5fa' }}>{periodConfig.revenuePeriodType}</span>
             </div>
-            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>$1,940,000</div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>{periodConfig.revenue}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▲ +8.4% <span style={{ color: '#64748b', fontWeight: 400 }}>vs previous quarter</span>
+              ▲ {periodConfig.revenueDelta}
             </div>
           </div>
 
@@ -175,9 +269,9 @@ export default function AdminDashboard() {
               <span>Food Sold (Actuals)</span>
               <span style={{ color: '#34d399' }}>Conversion</span>
             </div>
-            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>192.4 tons</div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>{periodConfig.soldTons}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▲ 93.7% <span style={{ color: '#64748b', fontWeight: 400 }}>food mass sold</span>
+              ▲ {periodConfig.soldConversionRate} <span style={{ color: '#64748b', fontWeight: 400 }}>food mass sold</span>
             </div>
           </div>
 
@@ -187,9 +281,9 @@ export default function AdminDashboard() {
               <span>Waste Dollar Loss</span>
               <span style={{ color: '#f87171' }}>COGS Leakage</span>
             </div>
-            <div style={{ fontSize: 32, fontWeight: 900, color: '#f87171', marginTop: 8 }}>$42,000</div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f87171', marginTop: 8 }}>{periodConfig.wasteDollarLoss}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▼ −$14,600 <span style={{ color: '#64748b', fontWeight: 400 }}>reduced by ML model</span>
+              ▼ {periodConfig.wasteSavings}
             </div>
           </div>
 
@@ -197,11 +291,11 @@ export default function AdminDashboard() {
           <div style={{ background: '#0b1120', border: '1px solid rgba(168, 85, 247, 0.25)', borderRadius: 16, padding: 22 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, fontWeight: 500 }}>
               <span>Gross Profit Realized</span>
-              <span style={{ color: '#c084fc' }}>68.9% Margin</span>
+              <span style={{ color: '#c084fc' }}>{periodConfig.profitMargin} Margin</span>
             </div>
-            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>$1,336,000</div>
+            <div style={{ fontSize: 32, fontWeight: 900, color: '#f8fafc', marginTop: 8 }}>{periodConfig.grossProfit}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▲ +$182,300 <span style={{ color: '#64748b', fontWeight: 400 }}>added to EBITDA</span>
+              ▲ {periodConfig.profitDelta}
             </div>
           </div>
         </div>
@@ -212,34 +306,34 @@ export default function AdminDashboard() {
             <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>77</div>
             <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Restaurants active</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▲ +2 <span style={{ color: '#64748b', fontWeight: 400 }}>from last month</span>
+              ▲ {periodConfig.activeDelta}
             </div>
           </div>
 
-          {/* Card 2: 33.56 kg Avg daily waste */}
+          {/* Card 2: Avg daily waste */}
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>33.56 kg</div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>{periodConfig.avgDailyWaste}</div>
             <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Avg daily waste</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#34d399', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▼ −1.2 kg <span style={{ color: '#64748b', fontWeight: 400 }}>reduction</span>
+              ▼ {periodConfig.avgWasteDelta} <span style={{ color: '#64748b', fontWeight: 400 }}>reduction</span>
             </div>
           </div>
 
-          {/* Card 3: 7.03 % Waste rate */}
+          {/* Card 3: Waste rate */}
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>7.03 %</div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>{periodConfig.wasteRate}</div>
             <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Waste rate</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f87171', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              ▲ +0.3 % <span style={{ color: '#64748b', fontWeight: 400 }}>vs target 6.5%</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: periodConfig.rateDeltaColor, fontSize: 12, fontWeight: 600, marginTop: 10 }}>
+              {periodConfig.rateDelta} <span style={{ color: '#64748b', fontWeight: 400 }}>vs target 6.5%</span>
             </div>
           </div>
 
-          {/* Card 4: 545.8 t Total waste */}
+          {/* Card 4: Total waste */}
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>545.8 t</div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#f8fafc' }}>{periodConfig.totalWastePeriod}</div>
             <div style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8', marginTop: 4 }}>Total waste (period)</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#60a5fa', fontSize: 12, fontWeight: 600, marginTop: 10 }}>
-              Network sum <span style={{ color: '#64748b', fontWeight: 400 }}>(90 days)</span>
+              Network sum <span style={{ color: '#64748b', fontWeight: 400 }}>{periodConfig.periodSubtitle}</span>
             </div>
           </div>
         </div>
@@ -374,14 +468,14 @@ export default function AdminDashboard() {
               <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
                 Network Revenue, Food Cost & Gross Profit ($)
               </h3>
-              <span style={{ fontSize: 12, color: '#94a3b8' }}>6-month chronological financial trend</span>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>{periodConfig.label} chronological financial trend</span>
             </div>
             <span style={{ fontSize: 12, color: '#34d399', fontWeight: 600 }}>▲ +18.2% EBITDA</span>
           </div>
 
           <div style={{ height: 260, width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={networkMonthlyFinancials}>
+              <AreaChart data={periodConfig.financialData}>
                 <defs>
                   <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#34d399" stopOpacity={0.4}/>
@@ -418,12 +512,12 @@ export default function AdminDashboard() {
               </h3>
               <span style={{ fontSize: 12, color: '#94a3b8' }}>Physical mass conversion efficiency across 77 kitchens</span>
             </div>
-            <span style={{ fontSize: 12, color: '#38bdf8', fontWeight: 600 }}>93.7% Sold Rate</span>
+            <span style={{ fontSize: 12, color: '#38bdf8', fontWeight: 600 }}>{periodConfig.soldConversionRate} Sold Rate</span>
           </div>
 
           <div style={{ height: 260, width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={networkMonthlyFinancials}>
+              <BarChart data={periodConfig.financialData}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
                 <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
                 <YAxis stroke="#64748b" fontSize={11} domain={[0, 220]} tickFormatter={(val) => `${val} t`} />
@@ -491,14 +585,14 @@ export default function AdminDashboard() {
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-              Daily network waste (90 days)
+              Daily network waste ({periodConfig.label})
             </h3>
             <span style={{ fontSize: 12, color: '#94a3b8' }}>kg / restaurant / day</span>
           </div>
 
           <div style={{ height: 220, width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={networkDailyWaste90d}>
+              <LineChart data={periodConfig.dailyWasteData}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
                 <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={6} />
                 <YAxis stroke="#64748b" fontSize={11} domain={[20, 50]} />
@@ -646,7 +740,7 @@ export default function AdminDashboard() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
           <Sparkles size={20} style={{ color: '#34d399' }} />
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-            Simulated economic impact (last 90 days)
+            Simulated economic impact ({periodConfig.label})
           </h3>
         </div>
 
@@ -656,11 +750,11 @@ export default function AdminDashboard() {
           </div>
           <div style={{ color: '#475569' }}>|</div>
           <div>
-            CO₂e avoided: <span style={{ color: '#60a5fa', fontWeight: 800 }}>759.6 t</span>
+            CO₂e avoided: <span style={{ color: '#60a5fa', fontWeight: 800 }}>{periodConfig.co2eAvoided}</span>
           </div>
           <div style={{ color: '#475569' }}>|</div>
           <div>
-            EBITDA Cost Saved: <span style={{ color: '#f59e0b', fontWeight: 800 }}>$328,400</span>
+            EBITDA Cost Saved: <span style={{ color: '#f59e0b', fontWeight: 800 }}>{periodConfig.costSaved}</span>
           </div>
         </div>
 
