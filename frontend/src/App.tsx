@@ -1,17 +1,32 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
-import { AuthProvider, useAuth } from './contexts/AuthContext'
-import Sidebar    from './components/Sidebar'
-import AuthPage   from './pages/AuthPage'
-import Dashboard  from './pages/Dashboard'
-import Restaurants from './pages/Restaurants'
-import Inventory  from './pages/Inventory'
-import Orders     from './pages/Orders'
-import Predictions from './pages/Predictions'
-import Analytics  from './pages/Analytics'
-import Users      from './pages/Users'
-import Settings   from './pages/Settings'
+import { AuthProvider } from './contexts/AuthContext'
+
+// Public & Landing
+import LandingPage from './pages/LandingPage'
+import AuthPage from './pages/AuthPage'
+
+// Layouts
+import AdminLayout from './components/AdminLayout'
+import RestaurantLayout from './components/RestaurantLayout'
+
+// Admin Pages
+import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminRestaurants from './pages/admin/AdminRestaurants'
+import AdminRestaurantDetail from './pages/admin/AdminRestaurantDetail'
+import AdminPredictions from './pages/admin/AdminPredictions'
+import AdminAnalytics from './pages/admin/AdminAnalytics'
+import AdminUsers from './pages/admin/AdminUsers'
+import AdminSettings from './pages/admin/AdminSettings'
+
+// Restaurant Pages
+import RestaurantDashboard from './pages/restaurant/RestaurantDashboard'
+import RestaurantForecast from './pages/restaurant/RestaurantForecast'
+import RestaurantHistory from './pages/restaurant/RestaurantHistory'
+import RestaurantOutcomes from './pages/restaurant/RestaurantOutcomes'
+import RestaurantPerformance from './pages/restaurant/RestaurantPerformance'
+import RestaurantSettings from './pages/restaurant/RestaurantSettings'
 
 import { Component, ReactNode, ErrorInfo } from 'react'
 
@@ -43,21 +58,22 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--bg-dark)',
-          color: 'var(--text-primary)',
+          background: '#030712',
+          color: '#f8fafc',
           padding: 24,
+          fontFamily: 'Inter, system-ui, sans-serif',
         }}>
-          <div className="glass-card" style={{ maxWidth: 500, textAlign: 'center', padding: 32 }}>
+          <div style={{ maxWidth: 500, textAlign: 'center', padding: 32, background: '#0b1120', borderRadius: 20, border: '1px solid rgba(255,255,255,0.1)' }}>
             <div style={{ fontSize: 42, marginBottom: 16 }}>⚠️</div>
             <h2 style={{ marginBottom: 12 }}>Something went wrong</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20 }}>
+            <p style={{ color: '#94a3b8', fontSize: 14, marginBottom: 20 }}>
               {this.state.error?.message || 'An unexpected error occurred.'}
             </p>
             <button
-              className="btn btn-primary"
               onClick={() => { this.setState({ hasError: false }); window.location.href = '/' }}
+              style={{ padding: '10px 20px', borderRadius: 8, background: '#3b82f6', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 600 }}
             >
-              🔄 Reload Dashboard
+              🔄 Reload Platform
             </button>
           </div>
         </div>
@@ -67,55 +83,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   }
 }
 
-function ProtectedLayout() {
-  const { session, loading } = useAuth()
-
-  if (loading) {
-    return (
-      <div className="loading-page">
-        <div style={{
-          width: 52, height: 52,
-          background: 'linear-gradient(135deg,#7c3aed,#06b6d4)',
-          borderRadius: 14,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 26,
-          boxShadow: '0 0 30px rgba(124,58,237,0.4)',
-          animation: 'pulse 1.5s ease-in-out infinite',
-        }}>🍽️</div>
-        <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading…</p>
-      </div>
-    )
-  }
-
-  if (!session) return <Navigate to="/auth" replace />
-
-  return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="main-content">
-        <Routes>
-          <Route path="/"            element={<Dashboard />} />
-          <Route path="/restaurants" element={<Restaurants />} />
-          <Route path="/inventory"   element={<Inventory />} />
-          <Route path="/orders"      element={<Orders />} />
-          <Route path="/predictions" element={<Predictions />} />
-          <Route path="/analytics"   element={<Analytics />} />
-          <Route path="/users"       element={<Users />} />
-          <Route path="/settings"    element={<Settings />} />
-          <Route path="*"            element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-    </div>
-  )
-}
-
-function AuthGuard() {
-  const { session, loading } = useAuth()
-  if (loading) return null
-  if (session) return <Navigate to="/" replace />
-  return <AuthPage />
-}
-
 export default function App() {
   return (
     <ErrorBoundary>
@@ -123,20 +90,48 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/auth" element={<AuthGuard />} />
-              <Route path="/*"    element={<ProtectedLayout />} />
+              {/* Landing & Authentication */}
+              <Route path="/"                 element={<LandingPage />} />
+              <Route path="/login"            element={<AuthPage />} />
+              <Route path="/restaurant/login" element={<AuthPage />} />
+              <Route path="/auth"             element={<Navigate to="/login" replace />} />
+
+              {/* Admin Portal */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="restaurants" element={<AdminRestaurants />} />
+                <Route path="restaurants/:id" element={<AdminRestaurantDetail />} />
+                <Route path="predictions" element={<AdminPredictions />} />
+                <Route path="analytics" element={<AdminAnalytics />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="settings" element={<AdminSettings />} />
+              </Route>
+
+              {/* Restaurant Portal */}
+              <Route path="/restaurant" element={<RestaurantLayout />}>
+                <Route index element={<Navigate to="/restaurant/dashboard" replace />} />
+                <Route path="dashboard" element={<RestaurantDashboard />} />
+                <Route path="forecast" element={<RestaurantForecast />} />
+                <Route path="history" element={<RestaurantHistory />} />
+                <Route path="outcomes" element={<RestaurantOutcomes />} />
+                <Route path="performance" element={<RestaurantPerformance />} />
+                <Route path="settings" element={<RestaurantSettings />} />
+              </Route>
+
+              {/* Catch-all */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
           <Toaster
             position="bottom-right"
             toastOptions={{
               style: {
-                background: 'rgba(10,17,35,0.98)',
-                border: '1px solid rgba(99,102,241,0.3)',
+                background: '#0f172a',
+                border: '1px solid rgba(255,255,255,0.1)',
                 color: '#f1f5f9',
                 fontSize: '14px',
                 borderRadius: '10px',
-                backdropFilter: 'blur(20px)',
               },
               success: { iconTheme: { primary: '#34d399', secondary: '#040812' } },
               error:   { iconTheme: { primary: '#f87171', secondary: '#040812' } },

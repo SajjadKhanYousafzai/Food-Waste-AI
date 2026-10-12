@@ -1,19 +1,19 @@
-import { supabase, Restaurant, InventoryItem, Order, Prediction } from './supabase'
+import { supabase, Restaurant, Prediction, Outcome, Alert, Profile } from './supabase'
 import {
   initialRestaurants,
-  initialInventory,
-  initialOrders,
   initialPredictions,
+  initialOutcomes,
+  initialAlerts,
+  initialProfiles,
 } from './seedData'
 
 const STORAGE_KEYS = {
-  restaurants: 'fw_data_restaurants_v2',
-  inventory: 'fw_data_inventory_v2',
-  orders: 'fw_data_orders_v2',
-  predictions: 'fw_data_predictions_v2',
+  restaurants: 'ww_data_restaurants_v3',
+  predictions: 'ww_data_predictions_v3',
+  outcomes: 'ww_data_outcomes_v3',
+  alerts: 'ww_data_alerts_v3',
+  profiles: 'ww_data_profiles_v3',
 }
-
-// ── Local Storage Helpers ───────────────────────────────────────────────────
 
 function getStored<T>(key: string, fallback: T[]): T[] {
   try {
@@ -37,34 +37,35 @@ function setStored<T>(key: string, data: T[]): void {
   }
 }
 
-// ── Unified Data Store with Supabase + Local Fallback ────────────────────────
-
 export const dataStore = {
   // ── Restaurants ──────────────────────────────────────────────────────────
   async getRestaurants(): Promise<Restaurant[]> {
     try {
-      const { data, error } = await supabase.from('restaurants').select('*').order('name')
+      const { data, error } = await supabase.from('restaurants').select('*').order('code', { ascending: true })
       if (!error && data && data.length > 0) {
         setStored(STORAGE_KEYS.restaurants, data)
         return data as Restaurant[]
       }
     } catch {}
-    return getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
+    return getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants)
   },
 
-  async addRestaurant(item: Omit<Restaurant, 'id' | 'created_at'>): Promise<Restaurant> {
-    const newId = crypto.randomUUID()
+  async getRestaurantById(id: string): Promise<Restaurant | undefined> {
+    const all = await this.getRestaurants()
+    return all.find(r => r.id === id || String(r.code) === id)
+  },
+
+  async addRestaurant(item: Omit<Restaurant, 'id'>): Promise<Restaurant> {
+    const newId = `rest-${Date.now()}`
     const newRecord: Restaurant = {
       id: newId,
       created_at: new Date().toISOString(),
       ...item,
     }
-
     try {
       await supabase.from('restaurants').insert([newRecord])
     } catch {}
-
-    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
+    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants)
     const updated = [newRecord, ...current]
     setStored(STORAGE_KEYS.restaurants, updated)
     return newRecord
@@ -74,8 +75,7 @@ export const dataStore = {
     try {
       await supabase.from('restaurants').update(updates).eq('id', id)
     } catch {}
-
-    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
+    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants)
     const updated = current.map(r => r.id === id ? { ...r, ...updates } : r)
     setStored(STORAGE_KEYS.restaurants, updated)
   },
@@ -84,155 +84,159 @@ export const dataStore = {
     try {
       await supabase.from('restaurants').delete().eq('id', id)
     } catch {}
-
-    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
+    const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants)
     const updated = current.filter(r => r.id !== id)
     setStored(STORAGE_KEYS.restaurants, updated)
   },
 
-  // ── Inventory ────────────────────────────────────────────────────────────
-  async getInventory(): Promise<any[]> {
+  // ── Predictions / Forecasts ──────────────────────────────────────────────
+  async getPredictions(restaurantId?: string): Promise<Prediction[]> {
     try {
-      const { data, error } = await supabase.from('inventory').select('*, restaurants(name)').order('date', { ascending: false })
+      let query = supabase.from('predictions').select('*').order('date', { ascending: false })
+      if (restaurantId) query = query.eq('restaurant_id', restaurantId)
+      const { data, error } = await query
       if (!error && data && data.length > 0) {
-        setStored(STORAGE_KEYS.inventory, data)
-        return data
+        return data as Prediction[]
       }
     } catch {}
-
-    const list = getStored<InventoryItem>(STORAGE_KEYS.inventory, initialInventory as unknown as InventoryItem[])
-    const rests = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
-    const restMap = Object.fromEntries(rests.map(r => [r.id, r.name]))
-
-    return list.map(item => ({
-      ...item,
-      restaurants: { name: restMap[item.restaurant_id] || 'Unknown Branch' },
-    }))
+    const all = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
+    return restaurantId ? all.filter(p => p.restaurant_id === restaurantId) : all
   },
 
-  async addInventory(item: any): Promise<void> {
-    const newId = crypto.randomUUID()
-    const newRecord = { id: newId, ...item }
-    try {
-      await supabase.from('inventory').insert([newRecord])
-    } catch {}
-
-    const current = getStored<InventoryItem>(STORAGE_KEYS.inventory, initialInventory as unknown as InventoryItem[])
-    setStored(STORAGE_KEYS.inventory, [newRecord, ...current])
-  },
-
-  async updateInventory(id: string, updates: any): Promise<void> {
-    try {
-      await supabase.from('inventory').update(updates).eq('id', id)
-    } catch {}
-
-    const current = getStored<InventoryItem>(STORAGE_KEYS.inventory, initialInventory as unknown as InventoryItem[])
-    setStored(STORAGE_KEYS.inventory, current.map(i => i.id === id ? { ...i, ...updates } : i))
-  },
-
-  async deleteInventory(id: string): Promise<void> {
-    try {
-      await supabase.from('inventory').delete().eq('id', id)
-    } catch {}
-
-    const current = getStored<InventoryItem>(STORAGE_KEYS.inventory, initialInventory as unknown as InventoryItem[])
-    setStored(STORAGE_KEYS.inventory, current.filter(i => i.id !== id))
-  },
-
-  // ── Orders ───────────────────────────────────────────────────────────────
-  async getOrders(): Promise<any[]> {
-    try {
-      const { data, error } = await supabase.from('orders').select('*, restaurants(name)').order('date', { ascending: false })
-      if (!error && data && data.length > 0) {
-        setStored(STORAGE_KEYS.orders, data)
-        return data
-      }
-    } catch {}
-
-    const list = getStored<Order>(STORAGE_KEYS.orders, initialOrders as unknown as Order[])
-    const rests = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
-    const restMap = Object.fromEntries(rests.map(r => [r.id, r.name]))
-
-    return list.map(o => ({
-      ...o,
-      restaurants: { name: restMap[o.restaurant_id] || 'Unknown Branch' },
-    }))
-  },
-
-  async addOrder(order: any): Promise<void> {
-    const newId = crypto.randomUUID()
-    const newRecord = { id: newId, ...order }
-    try {
-      await supabase.from('orders').insert([newRecord])
-    } catch {}
-
-    const current = getStored<Order>(STORAGE_KEYS.orders, initialOrders as unknown as Order[])
-    setStored(STORAGE_KEYS.orders, [newRecord, ...current])
-  },
-
-  async updateOrder(id: string, updates: any): Promise<void> {
-    try {
-      await supabase.from('orders').update(updates).eq('id', id)
-    } catch {}
-
-    const current = getStored<Order>(STORAGE_KEYS.orders, initialOrders as unknown as Order[])
-    setStored(STORAGE_KEYS.orders, current.map(o => o.id === id ? { ...o, ...updates } : o))
-  },
-
-  async deleteOrder(id: string): Promise<void> {
-    try {
-      await supabase.from('orders').delete().eq('id', id)
-    } catch {}
-
-    const current = getStored<Order>(STORAGE_KEYS.orders, initialOrders as unknown as Order[])
-    setStored(STORAGE_KEYS.orders, current.filter(o => o.id !== id))
-  },
-
-  // ── Predictions ──────────────────────────────────────────────────────────
-  async getPredictions(): Promise<any[]> {
-    try {
-      const { data, error } = await supabase.from('predictions').select('*, restaurants(name)').order('date', { ascending: false })
-      if (!error && data && data.length > 0) {
-        setStored(STORAGE_KEYS.predictions, data)
-        return data
-      }
-    } catch {}
-
-    const list = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions as unknown as Prediction[])
-    const rests = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
-    const restMap = Object.fromEntries(rests.map(r => [r.id, r.name]))
-
-    return list.map(p => ({
-      ...p,
-      restaurants: { name: restMap[p.restaurant_id] || 'General' },
-    }))
-  },
-
-  async addPrediction(pred: any): Promise<void> {
-    const newId = crypto.randomUUID()
-    const newRecord = { id: newId, ...pred }
+  async addPrediction(pred: Omit<Prediction, 'id' | 'created_at'>): Promise<Prediction> {
+    const newRecord: Prediction = {
+      id: `pred-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      ...pred,
+    }
     try {
       await supabase.from('predictions').insert([newRecord])
     } catch {}
-
-    const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions as unknown as Prediction[])
-    setStored(STORAGE_KEYS.predictions, [newRecord, ...current])
+    const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
+    const updated = [newRecord, ...current]
+    setStored(STORAGE_KEYS.predictions, updated)
+    return newRecord
   },
 
   async deletePrediction(id: string): Promise<void> {
     try {
       await supabase.from('predictions').delete().eq('id', id)
     } catch {}
-
-    const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions as unknown as Prediction[])
+    const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
     setStored(STORAGE_KEYS.predictions, current.filter(p => p.id !== id))
   },
 
-  // ── Reset to Initial Dataset ─────────────────────────────────────────────
+  // ── Outcomes ─────────────────────────────────────────────────────────────
+  async getOutcomes(restaurantId?: string): Promise<Outcome[]> {
+    try {
+      let query = supabase.from('outcomes').select('*').order('date', { ascending: false })
+      if (restaurantId) query = query.eq('restaurant_id', restaurantId)
+      const { data, error } = await query
+      if (!error && data && data.length > 0) {
+        return data as Outcome[]
+      }
+    } catch {}
+    const all = getStored<Outcome>(STORAGE_KEYS.outcomes, initialOutcomes)
+    return restaurantId ? all.filter(o => o.restaurant_id === restaurantId) : all
+  },
+
+  async saveOutcome(outcome: Omit<Outcome, 'id' | 'created_at'>): Promise<Outcome> {
+    const newRecord: Outcome = {
+      id: `out-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      ...outcome,
+    }
+    try {
+      await supabase.from('outcomes').insert([newRecord])
+    } catch {}
+    const current = getStored<Outcome>(STORAGE_KEYS.outcomes, initialOutcomes)
+    const updated = [newRecord, ...current]
+    setStored(STORAGE_KEYS.outcomes, updated)
+
+    // Mark prediction as completed if prediction_id exists
+    if (outcome.prediction_id) {
+      const preds = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
+      const updatedPreds = preds.map(p => p.id === outcome.prediction_id ? { ...p, status: 'completed' as const } : p)
+      setStored(STORAGE_KEYS.predictions, updatedPreds)
+    }
+
+    return newRecord
+  },
+
+  // ── Alerts ───────────────────────────────────────────────────────────────
+  async getAlerts(): Promise<Alert[]> {
+    try {
+      const { data, error } = await supabase.from('alerts').select('*').order('created_at', { ascending: false })
+      if (!error && data && data.length > 0) {
+        return data as Alert[]
+      }
+    } catch {}
+    return getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+  },
+
+  // ── Users / Profiles ─────────────────────────────────────────────────────
+  async getProfiles(): Promise<Profile[]> {
+    try {
+      const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false })
+      if (!error && data && data.length > 0) {
+        return data as Profile[]
+      }
+    } catch {}
+    return getStored<Profile>(STORAGE_KEYS.profiles, initialProfiles)
+  },
+
+  async addProfile(profile: Omit<Profile, 'id' | 'created_at'>): Promise<Profile> {
+    const newRecord: Profile = {
+      id: `user-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      ...profile,
+    }
+    try {
+      await supabase.from('profiles').insert([newRecord])
+    } catch {}
+    const current = getStored<Profile>(STORAGE_KEYS.profiles, initialProfiles)
+    const updated = [newRecord, ...current]
+    setStored(STORAGE_KEYS.profiles, updated)
+    return newRecord
+  },
+
+  async updateProfile(id: string, updates: Partial<Profile>): Promise<void> {
+    try {
+      await supabase.from('profiles').update(updates).eq('id', id)
+    } catch {}
+    const current = getStored<Profile>(STORAGE_KEYS.profiles, initialProfiles)
+    const updated = current.map(p => p.id === id ? { ...p, ...updates } : p)
+    setStored(STORAGE_KEYS.profiles, updated)
+  },
+
+  async deleteProfile(id: string): Promise<void> {
+    try {
+      await supabase.from('profiles').delete().eq('id', id)
+    } catch {}
+    const current = getStored<Profile>(STORAGE_KEYS.profiles, initialProfiles)
+    setStored(STORAGE_KEYS.profiles, current.filter(p => p.id !== id))
+  },
+
+  // ── Legacy Helpers for Inventory & Orders ────────────────────────────────
+  async getInventory(): Promise<any[]> {
+    return []
+  },
+  async addInventory(item: any): Promise<any> {
+    return item
+  },
+  async updateInventory(_id: string, _item: any): Promise<void> {},
+  async deleteInventory(_id: string): Promise<void> {},
+
+  async getOrders(): Promise<any[]> {
+    return []
+  },
+  async addOrder(order: any): Promise<any> {
+    return order
+  },
+  async updateOrder(_id: string, _order: any): Promise<void> {},
+  async deleteOrder(_id: string): Promise<void> {},
+
   resetToDefault(): void {
-    setStored(STORAGE_KEYS.restaurants, initialRestaurants as unknown as Restaurant[])
-    setStored(STORAGE_KEYS.inventory, initialInventory as unknown as InventoryItem[])
-    setStored(STORAGE_KEYS.orders, initialOrders as unknown as Order[])
-    setStored(STORAGE_KEYS.predictions, initialPredictions as unknown as Prediction[])
+    localStorage.clear()
   },
 }

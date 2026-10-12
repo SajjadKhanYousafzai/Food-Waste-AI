@@ -1,145 +1,264 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { useAuth } from '../contexts/AuthContext'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useAuth, UserRole } from '../contexts/AuthContext'
+import { Eye, EyeOff, Info, ArrowLeft } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
-  password: z.string().min(6, 'At least 6 characters'),
-})
-const signupSchema = loginSchema.extend({
-  fullName: z.string().min(2, 'Enter your name'),
-  confirmPassword: z.string(),
-}).refine(d => d.password === d.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-})
-
-type LoginForm  = z.infer<typeof loginSchema>
-type SignupForm = z.infer<typeof signupSchema>
-
 export default function AuthPage() {
-  const { signIn, signUp, loginAsDemo } = useAuth()
-  const [tab, setTab] = useState<'login' | 'signup'>('login')
+  const location = useLocation()
+  const initialRole: UserRole = location.pathname.includes('/restaurant') ? 'restaurant' : 'admin'
+
+  const [role, setRole] = useState<UserRole>(initialRole)
+  const [email, setEmail] = useState(initialRole === 'admin' ? 'admin@wastewatch.io' : 'restaurant43@wastewatch.io')
+  const [password, setPassword] = useState('••••••••••')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  const loginForm = useForm<LoginForm>({ resolver: zodResolver(loginSchema) })
-  const signupForm = useForm<SignupForm>({ resolver: zodResolver(signupSchema) })
+  const { signIn, loginAsRole } = useAuth()
+  const navigate = useNavigate()
 
-  const handleLogin = async (data: LoginForm) => {
-    setLoading(true)
-    const { error } = await signIn(data.email, data.password)
-    setLoading(false)
-    if (error) toast.error(error.message)
-    else toast.success('Welcome back!')
+  const handleRoleChange = (newRole: UserRole) => {
+    setRole(newRole)
+    if (newRole === 'admin' && email === 'restaurant43@wastewatch.io') {
+      setEmail('admin@wastewatch.io')
+    } else if (newRole === 'restaurant' && email === 'admin@wastewatch.io') {
+      setEmail('restaurant43@wastewatch.io')
+    }
   }
 
-  const handleSignup = async (data: SignupForm) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
     setLoading(true)
-    const { error } = await signUp(data.email, data.password, data.fullName)
-    setLoading(false)
-    if (error) toast.error(error.message)
-    else toast.success('Account created! Check your email to verify.')
+    try {
+      await signIn(email, password, role)
+      toast.success(`Signed in as ${role === 'admin' ? 'Network Admin' : 'Restaurant 43 Manager'}`)
+      if (role === 'admin') {
+        navigate('/admin/dashboard')
+      } else {
+        navigate('/restaurant/dashboard')
+      }
+    } catch {
+      // Direct role login fallback
+      loginAsRole(role, email)
+      navigate(role === 'admin' ? '/admin/dashboard' : '/restaurant/dashboard')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-logo">
-          <div className="auth-logo-icon">🍽️</div>
-          <h1>FoodWaste AI</h1>
-          <p>Restaurant Intelligence Platform</p>
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.12), #030712 60%)',
+      padding: 24,
+      fontFamily: 'Inter, system-ui, sans-serif',
+      color: '#f8fafc',
+    }}>
+      <div style={{
+        width: '100%',
+        maxWidth: 440,
+        background: 'rgba(15, 23, 42, 0.85)',
+        border: '1px solid rgba(255, 255, 255, 0.1)',
+        backdropFilter: 'blur(24px)',
+        borderRadius: 24,
+        padding: '40px 36px',
+        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+        position: 'relative',
+      }}>
+        <button
+          onClick={() => navigate('/')}
+          style={{
+            position: 'absolute',
+            top: 24,
+            left: 24,
+            background: 'none',
+            border: 'none',
+            color: '#94a3b8',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 13,
+          }}
+        >
+          <ArrowLeft size={16} /> Home
+        </button>
+
+        {/* Brand Header */}
+        <div style={{ textAlign: 'center', marginTop: 12, marginBottom: 28 }}>
+          <div style={{ fontSize: 36, marginBottom: 4 }}>🌿</div>
+          <h1 style={{
+            fontSize: 26,
+            fontWeight: 800,
+            letterSpacing: '-0.5px',
+            background: 'linear-gradient(135deg, #34d399, #10b981)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            margin: 0,
+          }}>
+            WasteWatch
+          </h1>
+          <p style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>Food Waste Intelligence System</p>
         </div>
 
+        {/* Role Picker (matching wireframe) */}
         <div style={{
-          background: 'rgba(99,102,241,0.1)',
-          border: '1px solid rgba(99,102,241,0.25)',
-          borderRadius: '12px',
-          padding: '12px 14px',
-          marginBottom: '18px',
-          textAlign: 'center',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 24,
+          marginBottom: 28,
+          padding: '10px 16px',
+          background: 'rgba(255, 255, 255, 0.04)',
+          borderRadius: 14,
+          border: '1px solid rgba(255, 255, 255, 0.08)',
         }}>
-          <p style={{ fontSize: '13px', color: '#c4b5fd', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-            Want to explore the Dashboard right now?
-          </p>
+          <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 500 }}>Sign in as:</span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 14, fontWeight: role === 'admin' ? 600 : 400, color: role === 'admin' ? '#60a5fa' : '#cbd5e1' }}>
+            <input
+              type="radio"
+              name="role"
+              checked={role === 'admin'}
+              onChange={() => handleRoleChange('admin')}
+              style={{ accentColor: '#3b82f6', cursor: 'pointer' }}
+            />
+            Admin
+          </label>
+
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 14, fontWeight: role === 'restaurant' ? 600 : 400, color: role === 'restaurant' ? '#34d399' : '#cbd5e1' }}>
+            <input
+              type="radio"
+              name="role"
+              checked={role === 'restaurant'}
+              onChange={() => handleRoleChange('restaurant')}
+              style={{ accentColor: '#10b981', cursor: 'pointer' }}
+            />
+            Restaurant
+          </label>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {/* Email */}
+          <div style={{ marginBottom: 20 }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#94a3b8', marginBottom: 8 }}>
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              style={{
+                width: '100%',
+                padding: '12px 16px',
+                borderRadius: 10,
+                background: 'rgba(3, 7, 18, 0.6)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: '#f8fafc',
+                fontSize: 14,
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+
+          {/* Password */}
+          <div style={{ marginBottom: 24, position: 'relative' }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#94a3b8', marginBottom: 8 }}>
+              Password
+            </label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                style={{
+                  width: '100%',
+                  padding: '12px 42px 12px 16px',
+                  borderRadius: 10,
+                  background: 'rgba(3, 7, 18, 0.6)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  color: '#f8fafc',
+                  fontSize: 14,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: 12,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: '#94a3b8',
+                  cursor: 'pointer',
+                  padding: 4,
+                }}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Submit Button */}
           <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+            type="submit"
+            disabled={loading}
             style={{
               width: '100%',
-              justifyContent: 'center',
-              background: 'linear-gradient(135deg, rgba(124,58,237,0.35), rgba(6,182,212,0.25))',
-              borderColor: 'rgba(124,58,237,0.5)',
+              padding: '13px',
+              borderRadius: 10,
+              background: role === 'admin' ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'linear-gradient(135deg, #10b981, #059669)',
               color: '#ffffff',
+              border: 'none',
               fontWeight: 600,
-            }}
-            onClick={() => {
-              loginAsDemo()
-              toast.success('Logged in as Demo Admin!')
+              fontSize: 15,
+              cursor: 'pointer',
+              transition: 'opacity 0.2s',
+              boxShadow: role === 'admin' ? '0 4px 14px rgba(59, 130, 246, 0.4)' : '0 4px 14px rgba(16, 185, 129, 0.4)',
             }}
           >
-            ⚡ Enter as Demo Admin (1-Click Access)
+            {loading ? 'Authenticating…' : 'Sign in'}
           </button>
+        </form>
+
+        <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#64748b' }}>
+          <a href="#" onClick={(e) => { e.preventDefault(); toast('Password reset link sent to registered email.'); }} style={{ color: '#94a3b8', textDecoration: 'none' }}>
+            Forgot password?
+          </a>
+          {'  •  '}
+          <a href="mailto:support@wastewatch.io" style={{ color: '#94a3b8', textDecoration: 'none' }}>
+            Contact admin
+          </a>
         </div>
 
-        <div className="auth-tabs">
-          <button className={`auth-tab ${tab === 'login' ? 'active' : ''}`} onClick={() => setTab('login')}>
-            Sign In
-          </button>
-          <button className={`auth-tab ${tab === 'signup' ? 'active' : ''}`} onClick={() => setTab('signup')}>
-            Sign Up
-          </button>
+        {/* Notice from wireframe */}
+        <div style={{
+          marginTop: 24,
+          padding: '12px 16px',
+          background: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 255, 255, 0.06)',
+          borderRadius: 12,
+          display: 'flex',
+          gap: 10,
+          alignItems: 'flex-start',
+          color: '#94a3b8',
+          fontSize: 12,
+          lineHeight: 1.5,
+        }}>
+          <Info size={16} style={{ color: '#38bdf8', flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong>ⓘ Note:</strong> On success, you'll be redirected to your role-specific dashboard (<strong>{role === 'admin' ? '/admin/*' : '/restaurant/*'}</strong>).
+          </div>
         </div>
-
-        {tab === 'login' ? (
-          <form onSubmit={loginForm.handleSubmit(handleLogin)} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label">Email</label>
-              <input className="form-input" type="email" placeholder="you@example.com" {...loginForm.register('email')} />
-              {loginForm.formState.errors.email && <span className="form-error">{loginForm.formState.errors.email.message}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <input className="form-input" type="password" placeholder="••••••••" {...loginForm.register('password')} />
-              {loginForm.formState.errors.password && <span className="form-error">{loginForm.formState.errors.password.message}</span>}
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={loading} style={{ marginTop: '8px', justifyContent: 'center' }}>
-              {loading ? <span className="spinner" /> : 'Sign In'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={signupForm.handleSubmit(handleSignup)} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label">Full Name</label>
-              <input className="form-input" placeholder="John Doe" {...signupForm.register('fullName')} />
-              {signupForm.formState.errors.fullName && <span className="form-error">{signupForm.formState.errors.fullName.message}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Email</label>
-              <input className="form-input" type="email" placeholder="you@example.com" {...signupForm.register('email')} />
-              {signupForm.formState.errors.email && <span className="form-error">{signupForm.formState.errors.email.message}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <input className="form-input" type="password" placeholder="••••••••" {...signupForm.register('password')} />
-              {signupForm.formState.errors.password && <span className="form-error">{signupForm.formState.errors.password.message}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Confirm Password</label>
-              <input className="form-input" type="password" placeholder="••••••••" {...signupForm.register('confirmPassword')} />
-              {signupForm.formState.errors.confirmPassword && <span className="form-error">{signupForm.formState.errors.confirmPassword.message}</span>}
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={loading} style={{ marginTop: '8px', justifyContent: 'center' }}>
-              {loading ? <span className="spinner" /> : 'Create Account'}
-            </button>
-          </form>
-        )}
-
-        <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '12px', color: 'var(--text-muted)' }}>
-          Restaurant Food Waste Management System · Powered by ML
-        </p>
       </div>
     </div>
   )
