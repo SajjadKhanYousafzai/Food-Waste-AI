@@ -36,7 +36,7 @@ export default function RestaurantLayout() {
   ]
 
   return (
-    <div className="portal-layout" style={{ display: 'flex', minHeight: '100vh', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div className="portal-layout" style={{ display: 'flex', height: '100vh', maxHeight: '100vh', overflow: 'hidden', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
       {/* Sidebar */}
       <aside className="portal-sidebar" style={{
         width: 250,
@@ -44,10 +44,9 @@ export default function RestaurantLayout() {
         borderRight: '1px solid rgba(255, 255, 255, 0.08)',
         display: 'flex',
         flexDirection: 'column',
-        position: 'sticky',
-        top: 0,
         height: '100vh',
         flexShrink: 0,
+        zIndex: 30,
       }}>
         {/* Brand */}
         <div style={{ padding: '24px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
@@ -120,10 +119,11 @@ export default function RestaurantLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="portal-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div className="portal-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', maxHeight: '100vh', overflow: 'hidden', minWidth: 0 }}>
         {/* Top Header */}
         <header className="portal-header" style={{
           height: 64,
+          flexShrink: 0,
           background: 'rgba(9, 13, 22, 0.8)',
           backdropFilter: 'blur(20px)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
@@ -131,8 +131,6 @@ export default function RestaurantLayout() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          position: 'sticky',
-          top: 0,
           zIndex: 40,
         }}>
           {/* Active Branch indicator */}
@@ -302,7 +300,7 @@ export default function RestaurantLayout() {
         </header>
 
         {/* Page Content Outlet */}
-        <main className="portal-content" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto' }}>
+        <main className="portal-content" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', overflowX: 'hidden' }}>
           <Outlet />
         </main>
       </div>
