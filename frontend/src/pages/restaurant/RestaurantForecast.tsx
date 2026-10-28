@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Sparkles,
@@ -12,6 +12,8 @@ import {
   Cpu,
   ShieldCheck,
   CheckCircle2,
+  Clock,
+  Store,
 } from 'lucide-react'
 import {
   ComposedChart,
@@ -25,6 +27,8 @@ import {
 } from 'recharts'
 import { dataStore } from '../../lib/dataStore'
 import { mlApi } from '../../lib/api'
+import { Restaurant } from '../../lib/supabase'
+import { getTodayDateString, getRelativeDateString, formatNiceDate } from '../../lib/dateUtils'
 import toast from 'react-hot-toast'
 
 export default function RestaurantForecast() {
@@ -32,8 +36,12 @@ export default function RestaurantForecast() {
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [selectedModel, setSelectedModel] = useState('random_forest')
 
-  // Input Features
-  const [targetDate, setTargetDate] = useState('2020-06-15')
+  // Restaurant Selection
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([])
+  const [selectedRestId, setSelectedRestId] = useState('rest-43-uuid')
+
+  // Input Features - Target Date defaults to TODAY'S CURRENT DATE
+  const [targetDate, setTargetDate] = useState(getTodayDateString())
   const [customers, setCustomers] = useState('1500')
   const [sellingPrice, setSellingPrice] = useState('12.50')
   const [costPerKg, setCostPerKg] = useState('3.80')
@@ -52,6 +60,20 @@ export default function RestaurantForecast() {
   const [estWaste, setEstWaste] = useState(17)
   const [stockoutRisk, setStockoutRisk] = useState(25)
   const [modelUsedName, setModelUsedName] = useState('Random Forest + Newsvendor CR=0.75')
+
+  useEffect(() => {
+    dataStore.getRestaurants().then(list => {
+      if (list && list.length > 0) {
+        setRestaurants(list)
+      }
+    })
+  }, [])
+
+  const selectedRest = restaurants.find(r => r.id === selectedRestId) || {
+    name: 'Restaurant 43 (Thai Spice)',
+    code: 43,
+    cuisine: 'Thai',
+  }
 
   // Financial Calculations
   const expectedSoldKg = p50
@@ -138,8 +160,9 @@ export default function RestaurantForecast() {
   }
 
   const handleSave = async () => {
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     await dataStore.addPrediction({
-      restaurant_id: 'rest-43-uuid',
+      restaurant_id: selectedRestId,
       date: targetDate,
       prep_recommendation_kg: prepKg,
       p50_kg: p50,
@@ -155,22 +178,20 @@ export default function RestaurantForecast() {
       is_event: isEvent,
       status: 'pending',
       model_used: modelUsedName,
-      notes: `Projected Profit: $${projectedProfit} | Margin: ${profitMargin}%`,
+      notes: `Predicted at ${timeStr} for ${selectedRest.name} | Projected Profit: $${projectedProfit.toLocaleString()} (${profitMargin}% margin)`,
     })
-    toast.success(`Target ${prepKg} kg and profit forecast saved!`)
+    toast.success(`Saved! ${prepKg} kg target added to ${selectedRest.name} for ${formatNiceDate(targetDate)}`)
   }
 
   const timeseriesData = [
-    { date: 'May 15', actual: 360, p50: null, p90: null, prep: null },
-    { date: 'May 22', actual: 375, p50: null, p90: null, prep: null },
-    { date: 'May 29', actual: 390, p50: null, p90: null, prep: null },
-    { date: 'Jun 05', actual: 382, p50: null, p90: null, prep: null },
-    { date: 'Jun 12', actual: 405, p50: null, p90: null, prep: null },
-    { date: 'Jun 15', actual: 395, p50: 395, p90: 439, prep: prepKg },
-    { date: 'Jun 22', actual: null, p50: 400, p90: 445, prep: prepKg },
-    { date: 'Jun 29', actual: null, p50: 410, p90: 455, prep: prepKg },
-    { date: 'Jul 06', actual: null, p50: 415, p90: 462, prep: prepKg },
-    { date: 'Jul 15', actual: null, p50: 420, p90: 470, prep: prepKg },
+    { date: formatNiceDate(getRelativeDateString(28)).slice(0, 6), actual: 360, p50: null, p90: null, prep: null },
+    { date: formatNiceDate(getRelativeDateString(21)).slice(0, 6), actual: 375, p50: null, p90: null, prep: null },
+    { date: formatNiceDate(getRelativeDateString(14)).slice(0, 6), actual: 390, p50: null, p90: null, prep: null },
+    { date: formatNiceDate(getRelativeDateString(7)).slice(0, 6), actual: 382, p50: null, p90: null, prep: null },
+    { date: formatNiceDate(getRelativeDateString(1)).slice(0, 6), actual: 405, p50: null, p90: null, prep: null },
+    { date: `${formatNiceDate(targetDate).slice(0, 6)} (Target)`, actual: null, p50, p90, prep: prepKg },
+    { date: formatNiceDate(getRelativeDateString(-7)).slice(0, 6), actual: null, p50: Math.round(p50 * 1.02), p90: Math.round(p90 * 1.02), prep: prepKg },
+    { date: formatNiceDate(getRelativeDateString(-14)).slice(0, 6), actual: null, p50: Math.round(p50 * 1.04), p90: Math.round(p90 * 1.04), prep: prepKg },
   ]
 
   return (
@@ -210,14 +231,65 @@ export default function RestaurantForecast() {
             </span>
           </div>
 
+          {/* Restaurant Selector */}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>Target Forecast Date</label>
+            <label style={{ display: 'block', fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>
+              Target Branch / Restaurant
+            </label>
+            <select
+              value={selectedRestId}
+              onChange={e => setSelectedRestId(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 8,
+                background: '#1e293b',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: '#f8fafc',
+                fontSize: 13,
+                boxSizing: 'border-box',
+              }}
+            >
+              {restaurants.length > 0 ? (
+                restaurants.map(r => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({r.cuisine || 'Cuisine'} • Code #{r.code || 43})
+                  </option>
+                ))
+              ) : (
+                <option value="rest-43-uuid">Restaurant 43 (Thai Spice)</option>
+              )}
+            </select>
+          </div>
+
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <label style={{ fontSize: 12, color: '#94a3b8' }}>Target Forecast Date</label>
+              <button
+                type="button"
+                onClick={() => setTargetDate(getTodayDateString())}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#34d399',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              >
+                Set Today ({formatNiceDate(getTodayDateString())})
+              </button>
+            </div>
             <input
               type="date"
               value={targetDate}
               onChange={e => setTargetDate(e.target.value)}
               style={{ width: '100%', padding: '9px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f8fafc', boxSizing: 'border-box' }}
             />
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              Selected: <strong style={{ color: '#94a3b8' }}>{formatNiceDate(targetDate)}</strong>
+            </div>
           </div>
 
           <div style={{ marginBottom: 14 }}>

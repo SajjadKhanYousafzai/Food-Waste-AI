@@ -1,4 +1,5 @@
 import { Restaurant, Prediction, Outcome, Alert, Profile } from './supabase'
+import { getTodayDateString, getRelativeDateString } from './dateUtils'
 
 export const initialRestaurants: Restaurant[] = [
   {
@@ -266,7 +267,8 @@ export const initialPredictions: Prediction[] = [
   {
     id: 'pred-1',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-15',
+    date: getTodayDateString(),
+    created_at: new Date().toISOString(),
     prep_recommendation_kg: 412,
     p50_kg: 395,
     p75_kg: 412,
@@ -282,12 +284,13 @@ export const initialPredictions: Prediction[] = [
     is_event: false,
     status: 'pending',
     model_used: 'Quantile LightGBM + Newsvendor CR=0.75',
-    notes: 'Standard Tuesday forecast with clear weather.',
+    notes: 'Today morning prep recommendation generated for Lunch & Dinner service.',
   },
   {
     id: 'pred-2',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-14',
+    date: getRelativeDateString(1),
+    created_at: new Date(Date.now() - 86400000).toISOString(),
     prep_recommendation_kg: 398,
     p50_kg: 380,
     p75_kg: 398,
@@ -297,12 +300,13 @@ export const initialPredictions: Prediction[] = [
     stockout_risk_pct: 25.0,
     status: 'completed',
     model_used: 'Quantile LightGBM + Newsvendor CR=0.75',
-    notes: 'Sunday lunch service surge.',
+    notes: 'Yesterday service completed with 98.3% target accuracy.',
   },
   {
     id: 'pred-3',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-13',
+    date: getRelativeDateString(2),
+    created_at: new Date(Date.now() - 172800000).toISOString(),
     prep_recommendation_kg: 421,
     p50_kg: 402,
     p75_kg: 421,
@@ -312,11 +316,13 @@ export const initialPredictions: Prediction[] = [
     stockout_risk_pct: 25.0,
     status: 'completed',
     model_used: 'Quantile LightGBM + Newsvendor CR=0.75',
+    notes: 'High traffic weekend volume handled efficiently.',
   },
   {
     id: 'pred-4',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-12',
+    date: getRelativeDateString(3),
+    created_at: new Date(Date.now() - 259200000).toISOString(),
     prep_recommendation_kg: 245,
     p50_kg: 233,
     p75_kg: 245,
@@ -334,7 +340,8 @@ export const initialOutcomes: Outcome[] = [
     id: 'out-1',
     prediction_id: 'pred-2',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-14',
+    date: getRelativeDateString(1),
+    created_at: new Date(Date.now() - 86400000 + 36000000).toISOString(),
     actual_prep_kg: 405,
     actual_sold_kg: 388,
     actual_stockout_kg: 0,
@@ -347,7 +354,8 @@ export const initialOutcomes: Outcome[] = [
     id: 'out-2',
     prediction_id: 'pred-3',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-13',
+    date: getRelativeDateString(2),
+    created_at: new Date(Date.now() - 172800000 + 36000000).toISOString(),
     actual_prep_kg: 418,
     actual_sold_kg: 398,
     actual_stockout_kg: 0,
@@ -360,14 +368,15 @@ export const initialOutcomes: Outcome[] = [
     id: 'out-3',
     prediction_id: 'pred-4',
     restaurant_id: 'rest-43-uuid',
-    date: '2020-06-12',
+    date: getRelativeDateString(3),
+    created_at: new Date(Date.now() - 259200000 + 36000000).toISOString(),
     actual_prep_kg: 260,
     actual_sold_kg: 210,
     actual_stockout_kg: 0,
     computed_waste_kg: 50,
     error_kg: 15,
     accuracy_badge: 'off_10',
-    notes: 'Unexpected local street construction reduced customer count.',
+    notes: 'Local street construction reduced customer count.',
   },
 ]
 
@@ -376,35 +385,73 @@ export const initialAlerts: Alert[] = [
     id: 'alert-1',
     restaurant_id: 'rest-43-uuid',
     alert_type: 'warning',
-    title: 'High Waste Rate Alert',
-    message: '#43 waste rate reached 6.9% (top 5% of network). Review prep targets.',
+    title: '#43 waste rate 6.9%',
+    message: 'Ranked in top 5% worst in network. Cost leakage: $2,640/month.',
+    severity: 'High',
+    status: 'Open',
+    owner: 'Alex Rivera (Branch #43 Mgr)',
+    recommended_action: 'Audit Thai curry and noodle stations. Transition to two daily split batch cook cycles to eliminate dinner overproduction.',
     is_read: false,
+    audit_trail: [
+      { timestamp: '2026-10-28 08:30 AM', user: 'System Telemetry Daemon', action: 'Flagged 6.9% waste tier exceeding network baseline (4.2%)' },
+      { timestamp: '2026-10-28 10:15 AM', user: 'Demand Planning Lead', action: 'Assigned to Alex Rivera for station yield check' },
+    ],
   },
   {
     id: 'alert-2',
     restaurant_id: 'rest-24-uuid',
     alert_type: 'alert',
-    title: 'Missing Outcomes',
-    message: '#24 missing 175 days of outcome feedback.',
+    title: '#24 missing 175 days',
+    message: 'Store has not uploaded outcome feedback for over 5 months.',
+    severity: 'High',
+    status: 'Open',
+    owner: 'Laura Vance (Store 24 Mgr)',
+    recommended_action: 'Perform on-site POS integration check. Auto-escalate to regional ops manager if kitchen logs are unrecorded by Friday.',
     is_read: false,
+    audit_trail: [
+      { timestamp: '2026-10-20 09:00 AM', user: 'System Telemetry Daemon', action: 'Missing outcomes threshold > 90 days breached' },
+    ],
   },
   {
     id: 'alert-3',
     alert_type: 'info',
-    title: 'Weekend Volume Surge',
-    message: 'Saturday expected to produce 27% more waste across Thai & Bistro categories.',
+    title: 'Saturday expected surge',
+    message: 'Expected to produce 27% more waste network-wide. Model auto-throttled.',
+    severity: 'Medium',
+    status: 'Open',
+    owner: 'Corporate Culinary Director',
+    recommended_action: 'Deploy Newsvendor CR=0.75 asymmetric capping for Saturday peak lunch & dinner services.',
     is_read: false,
+    audit_trail: [
+      { timestamp: '2026-10-27 18:00 PM', user: 'AI Forecasting Engine', action: 'Pre-flight weekend surge alert published' },
+    ],
+  },
+  {
+    id: 'alert-4',
+    restaurant_id: 'rest-43-uuid',
+    alert_type: 'warning',
+    title: '#43 conflicting waste rate',
+    message: 'Profile shows 6.9% but alert shows 8.4%. Reconcile records.',
+    severity: 'High',
+    status: 'Open',
+    owner: 'System Admin',
+    recommended_action: 'Reconcile historical tenant ID cross-mapping between Branch #13 (8.4%) and Branch #43 (6.9%). Mass balance validates 6.9%.',
+    is_read: false,
+    audit_trail: [
+      { timestamp: '2026-10-28 07:00 AM', user: 'ERP Data Auditor', action: 'Detected discrepancy between profile telemetry (6.9%) and legacy alert rule (8.4%)' },
+    ],
   },
 ]
 
 // Network 90-day time series data points
 export const networkDailyWaste90d = Array.from({ length: 30 }, (_, i) => {
   const day = i + 1
-  const base = 32
-  const variation = Math.sin(i * 0.7) * 8 + (i % 7 === 5 ? 10 : 0) + (Math.random() * 4 - 2)
+  const base = 20
+  const trend = (i / 29) * 30
+  const variation = Math.sin(i * 0.7) * 2.5
   return {
     day: `Day ${day}`,
-    waste_kg: Number((base + variation).toFixed(1)),
+    waste_kg: Number((base + trend + variation).toFixed(1)),
     target_kg: 28.0,
   }
 })
@@ -416,18 +463,81 @@ export const networkMonthlyFinancials = [
   { month: 'Mar', revenue: 1790000, cogs: 535000, wasteLoss: 54000, profit: 1201000, soldTons: 175, wastedTons: 17 },
   { month: 'Apr', revenue: 1820000, cogs: 540000, wasteLoss: 49000, profit: 1231000, soldTons: 179, wastedTons: 15 },
   { month: 'May', revenue: 1890000, cogs: 555000, wasteLoss: 46000, profit: 1289000, soldTons: 186, wastedTons: 14 },
-  { month: 'Jun', revenue: 1940000, cogs: 562000, wasteLoss: 42000, profit: 1336000, soldTons: 192, wastedTons: 13 },
+  { month: 'Jun', revenue: 1940000, cogs: 562000, wasteLoss: 42000, profit: 1336000, soldTons: 192.4, wastedTons: 13 },
 ]
 
-// Cuisine profitability & waste breakdown across 77 locations
+// Cuisine profitability & waste breakdown across 77 locations with food image assets
 export const cuisineProfitabilityStats = [
-  { cuisine: 'Japanese Sushi', stores: 12, revenue: 395000, profitMargin: 73.6, wasteRate: 1.9, soldKg: 28400 },
-  { cuisine: 'Green Salad Bar', stores: 8, revenue: 210000, profitMargin: 74.7, wasteRate: 2.1, soldKg: 22100 },
-  { cuisine: 'Mediterranean', stores: 14, revenue: 382000, profitMargin: 71.8, wasteRate: 4.2, soldKg: 34500 },
-  { cuisine: 'QuickEats Express', stores: 15, revenue: 412000, profitMargin: 69.7, wasteRate: 6.5, soldKg: 42300 },
-  { cuisine: 'Italian Trattoria', stores: 10, revenue: 320000, profitMargin: 70.0, wasteRate: 6.8, soldKg: 31000 },
-  { cuisine: 'Thai Kitchen', stores: 9, revenue: 298000, profitMargin: 69.4, wasteRate: 6.9, soldKg: 29500 },
-  { cuisine: 'American Diner', stores: 9, revenue: 310000, profitMargin: 68.5, wasteRate: 8.4, soldKg: 32200 },
+  {
+    cuisine: 'Japanese Sushi',
+    stores: 12,
+    revenue: 395000,
+    profitMargin: 73.6,
+    wasteRate: 1.9,
+    soldKg: 28400,
+    imageLocal: '/images/food/sushi.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'Green Salad Bar',
+    stores: 8,
+    revenue: 210000,
+    profitMargin: 74.7,
+    wasteRate: 2.1,
+    soldKg: 22100,
+    imageLocal: '/images/food/salad.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'Mediterranean',
+    stores: 14,
+    revenue: 382000,
+    profitMargin: 71.8,
+    wasteRate: 4.2,
+    soldKg: 34500,
+    imageLocal: '/images/food/mediterranean.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'QuickEats Express',
+    stores: 15,
+    revenue: 412000,
+    profitMargin: 69.7,
+    wasteRate: 4.5,
+    soldKg: 42300,
+    imageLocal: '/images/food/burger.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'Italian Trattoria',
+    stores: 10,
+    revenue: 320000,
+    profitMargin: 70.0,
+    wasteRate: 6.5,
+    soldKg: 31000,
+    imageLocal: '/images/food/pasta.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'Thai Kitchen',
+    stores: 9,
+    revenue: 298000,
+    profitMargin: 69.4,
+    wasteRate: 6.8,
+    soldKg: 29500,
+    imageLocal: '/images/food/thai.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1559847844-5315695dadae?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    cuisine: 'American Diner',
+    stores: 9,
+    revenue: 310000,
+    profitMargin: 68.5,
+    wasteRate: 8.4,
+    soldKg: 32200,
+    imageLocal: '/images/food/diner.jpg',
+    imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=400&auto=format&fit=crop&q=80',
+  },
 ]
 
 export const weekdayWasteStats = [

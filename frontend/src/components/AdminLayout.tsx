@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import LiveClockBadge from './LiveClockBadge'
 import {
   LayoutDashboard,
   Store,
@@ -156,7 +157,10 @@ export default function AdminLayout() {
           </div>
 
           {/* Right Header items */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            {/* Live Operational Clock */}
+            <LiveClockBadge />
+
             {/* Notification Bell */}
             <div style={{ position: 'relative' }}>
               <button

@@ -91,6 +91,11 @@ export interface Alert {
   title: string
   message: string
   is_read: boolean
+  severity?: 'High' | 'Medium' | 'Low' | 'Info'
+  status?: 'Open' | 'In Progress' | 'Resolved' | 'Dismissed'
+  owner?: string
+  recommended_action?: string
+  audit_trail?: { timestamp: string; user: string; action: string }[]
 }
 
 export interface InventoryItem {

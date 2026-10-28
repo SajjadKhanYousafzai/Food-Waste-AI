@@ -1,21 +1,49 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
-import { AlertTriangle, TrendingUp, Award, BarChart3 } from 'lucide-react'
+import { AlertTriangle, TrendingUp, Award, BarChart3, Store } from 'lucide-react'
+import { dataStore } from '../../lib/dataStore'
+import { getRelativeDateString, formatNiceDate } from '../../lib/dateUtils'
 
 export default function RestaurantPerformance() {
   const [period, setPeriod] = useState('90d')
+  const [chartData, setChartData] = useState<any[]>([])
 
-  // Predicted vs actual demand chart data matching wireframe
-  const predictedVsActual = [
-    { month: 'May 01', actual: 360, predicted: 375 },
-    { month: 'May 15', actual: 390, predicted: 388 },
-    { month: 'Jun 01', actual: 405, predicted: 412 },
-    { month: 'Jun 15', actual: 418, predicted: 412 },
-    { month: 'Jul 01', actual: 440, predicted: 435 },
-    { month: 'Jul 15', actual: 465, predicted: 450 },
-    { month: 'Aug 01', actual: 430, predicted: 425 },
-    { month: 'Aug 15', actual: 395, predicted: 400 },
-  ]
+  const loadData = async () => {
+    const [outs, preds] = await Promise.all([
+      dataStore.getOutcomes('rest-43-uuid'),
+      dataStore.getPredictions('rest-43-uuid'),
+    ])
+
+    const baseline = [
+      { month: formatNiceDate(getRelativeDateString(45)).slice(0, 6), actual: 360, predicted: 375 },
+      { month: formatNiceDate(getRelativeDateString(35)).slice(0, 6), actual: 390, predicted: 388 },
+      { month: formatNiceDate(getRelativeDateString(25)).slice(0, 6), actual: 405, predicted: 412 },
+      { month: formatNiceDate(getRelativeDateString(15)).slice(0, 6), actual: 418, predicted: 412 },
+      { month: formatNiceDate(getRelativeDateString(7)).slice(0, 6), actual: 440, predicted: 435 },
+      { month: formatNiceDate(getRelativeDateString(2)).slice(0, 6), actual: 405, predicted: 398 },
+      { month: formatNiceDate(getRelativeDateString(1)).slice(0, 6), actual: 418, predicted: 412 },
+    ]
+
+    // If there is an outcome logged today, add it to chart
+    if (outs.length > 0) {
+      const latest = outs[0]
+      const matchingPred = preds.find(p => p.date === latest.date)
+      baseline.push({
+        month: `${formatNiceDate(latest.date).slice(0, 6)} (Latest)`,
+        actual: latest.actual_sold_kg,
+        predicted: matchingPred?.p50_kg || latest.actual_prep_kg,
+      })
+    }
+
+    setChartData(baseline)
+  }
+
+  useEffect(() => {
+    loadData()
+    const handleSync = () => loadData()
+    window.addEventListener('wastewatch_data_change', handleSync)
+    return () => window.removeEventListener('wastewatch_data_change', handleSync)
+  }, [])
 
   return (
     <div style={{ maxWidth: 1300, margin: '0 auto' }}>
@@ -78,7 +106,7 @@ export default function RestaurantPerformance() {
 
         <div style={{ height: 260, width: '100%' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={predictedVsActual}>
+            <LineChart data={chartData}>
               <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
               <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
               <YAxis stroke="#64748b" fontSize={11} domain={[300, 500]} />

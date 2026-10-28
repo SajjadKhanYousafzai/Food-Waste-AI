@@ -8,11 +8,17 @@ import {
 } from './seedData'
 
 const STORAGE_KEYS = {
-  restaurants: 'ww_data_restaurants_v3',
-  predictions: 'ww_data_predictions_v3',
-  outcomes: 'ww_data_outcomes_v3',
-  alerts: 'ww_data_alerts_v3',
-  profiles: 'ww_data_profiles_v3',
+  restaurants: 'ww_data_restaurants_v4',
+  predictions: 'ww_data_predictions_v4',
+  outcomes: 'ww_data_outcomes_v4',
+  alerts: 'ww_data_alerts_v4',
+  profiles: 'ww_data_profiles_v4',
+}
+
+function notifyChange(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('wastewatch_data_change'))
+  }
 }
 
 function getStored<T>(key: string, fallback: T[]): T[] {
@@ -115,6 +121,7 @@ export const dataStore = {
     const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
     const updated = [newRecord, ...current]
     setStored(STORAGE_KEYS.predictions, updated)
+    notifyChange()
     return newRecord
   },
 
@@ -124,6 +131,7 @@ export const dataStore = {
     } catch {}
     const current = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
     setStored(STORAGE_KEYS.predictions, current.filter(p => p.id !== id))
+    notifyChange()
   },
 
   // ── Outcomes ─────────────────────────────────────────────────────────────
@@ -153,12 +161,19 @@ export const dataStore = {
     const updated = [newRecord, ...current]
     setStored(STORAGE_KEYS.outcomes, updated)
 
-    // Mark prediction as completed if prediction_id exists
-    if (outcome.prediction_id) {
-      const preds = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
-      const updatedPreds = preds.map(p => p.id === outcome.prediction_id ? { ...p, status: 'completed' as const } : p)
-      setStored(STORAGE_KEYS.predictions, updatedPreds)
-    }
+    // Mark prediction as completed if prediction_id exists or matches same restaurant & date
+    const preds = getStored<Prediction>(STORAGE_KEYS.predictions, initialPredictions)
+    const updatedPreds = preds.map(p => {
+      if (
+        (outcome.prediction_id && p.id === outcome.prediction_id) ||
+        (p.restaurant_id === outcome.restaurant_id && p.date === outcome.date)
+      ) {
+        return { ...p, status: 'completed' as const }
+      }
+      return p
+    })
+    setStored(STORAGE_KEYS.predictions, updatedPreds)
+    notifyChange()
 
     return newRecord
   },
@@ -172,6 +187,16 @@ export const dataStore = {
       }
     } catch {}
     return getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+  },
+
+  async updateAlert(id: string, updates: Partial<Alert>): Promise<void> {
+    try {
+      await supabase.from('alerts').update(updates).eq('id', id)
+    } catch {}
+    const current = getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+    const updated = current.map(a => a.id === id ? { ...a, ...updates } : a)
+    setStored(STORAGE_KEYS.alerts, updated)
+    notifyChange()
   },
 
   // ── Users / Profiles ─────────────────────────────────────────────────────
