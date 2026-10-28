@@ -59,6 +59,7 @@ export default function LiveClockBadge({ compact = false, showShift = true }: Li
 
   return (
     <div
+      className="live-clock-badge"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -70,9 +71,10 @@ export default function LiveClockBadge({ compact = false, showShift = true }: Li
         padding: '6px 14px',
         fontSize: 12,
         color: '#f8fafc',
+        flexShrink: 0,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="live-clock-badge-date" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span
           style={{
             width: 7,
@@ -87,9 +89,9 @@ export default function LiveClockBadge({ compact = false, showShift = true }: Li
         <span style={{ fontWeight: 600, letterSpacing: '0.2px' }}>{formatNiceDate(todayStr)}</span>
       </div>
 
-      <div style={{ color: '#475569', fontSize: 10 }}>|</div>
+      <div className="live-clock-badge-sep" style={{ color: '#475569', fontSize: 10 }}>|</div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="live-clock-badge-time" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <Clock size={13} style={{ color: '#38bdf8' }} />
         <span
           style={{
@@ -105,8 +107,9 @@ export default function LiveClockBadge({ compact = false, showShift = true }: Li
 
       {showShift && (
         <>
-          <div style={{ color: '#475569', fontSize: 10 }}>|</div>
+          <div className="live-clock-badge-sep live-clock-badge-shift" style={{ color: '#475569', fontSize: 10 }}>|</div>
           <div
+            className="live-clock-badge-shift"
             title={`Active Operational Shift: ${shift.description}`}
             style={{
               display: 'inline-flex',

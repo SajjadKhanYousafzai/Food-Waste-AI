@@ -200,7 +200,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="admin-dashboard-page" style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40 }}>
+    <div className="admin-dashboard-page" style={{ maxWidth: 1440, margin: '0 auto', paddingBottom: 40, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
       {/* ── TOP HEADER: Network Overview & ERP Telemetry ─────────────────────── */}
       <div
         className="admin-dashboard-header"
@@ -211,9 +211,10 @@ export default function AdminDashboard() {
           justifyContent: 'space-between',
           gap: 16,
           marginBottom: 24,
+          width: '100%',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
           {/* Green Network Hub Icon */}
           <div
             style={{
@@ -232,9 +233,9 @@ export default function AdminDashboard() {
             <Layers size={22} />
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.3px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 'clamp(20px, 4vw, 24px)', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.3px' }}>
                 Network Overview & ERP Telemetry
               </h1>
               <span
@@ -253,6 +254,7 @@ export default function AdminDashboard() {
                   gap: 4,
                   cursor: 'pointer',
                   transition: 'transform 0.15s ease',
+                  flexShrink: 0,
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -261,14 +263,14 @@ export default function AdminDashboard() {
                 77 Locations
               </span>
             </div>
-            <p style={{ color: '#94a3b8', fontSize: 13, margin: '4px 0 0' }}>
+            <p style={{ color: '#94a3b8', fontSize: 13, margin: '4px 0 0', lineHeight: 1.4 }}>
               Enterprise executive intelligence: track physical food conversion (Sold vs Waste) and dollarized profit margins
             </p>
           </div>
         </div>
 
         {/* Period Selector Dropdown */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -280,7 +282,7 @@ export default function AdminDashboard() {
               padding: '6px 14px',
             }}
           >
-            <Calendar size={15} style={{ color: '#94a3b8' }} />
+            <Calendar size={15} style={{ color: '#94a3b8', flexShrink: 0 }} />
             <select
               value={period}
               onChange={(e) => handlePeriodChange(e.target.value as '30d' | '90d' | '1y')}
@@ -303,7 +305,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── ROW 1: TOP 4 NETWORK KPI CARDS ───────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginBottom: 26 }}>
+      <div className="admin-grid-kpis" style={{ minWidth: 0 }}>
         {/* Card 1: Revenue & Profit */}
         <div
           style={{
@@ -311,6 +313,7 @@ export default function AdminDashboard() {
             border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: 16,
             padding: 22,
+            minWidth: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -335,6 +338,7 @@ export default function AdminDashboard() {
             border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: 16,
             padding: 22,
+            minWidth: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -359,6 +363,7 @@ export default function AdminDashboard() {
             border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: 16,
             padding: 22,
+            minWidth: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -383,6 +388,7 @@ export default function AdminDashboard() {
             border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: 16,
             padding: 22,
+            minWidth: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -410,6 +416,8 @@ export default function AdminDashboard() {
           borderRadius: 18,
           padding: 24,
           marginBottom: 26,
+          minWidth: 0,
+          width: '100%',
         }}
       >
         <div
@@ -433,7 +441,7 @@ export default function AdminDashboard() {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="restaurant-explorer-controls" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <select
               value={selectedRestId}
               onChange={(e) => setSelectedRestId(e.target.value)}
@@ -447,6 +455,8 @@ export default function AdminDashboard() {
                 fontWeight: 600,
                 cursor: 'pointer',
                 outline: 'none',
+                maxWidth: '100%',
+                minWidth: 0,
               }}
             >
               {restaurants.map((r) => (
@@ -470,6 +480,7 @@ export default function AdminDashboard() {
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
               <BarChart3 size={14} /> Item Drill-Down
@@ -489,6 +500,7 @@ export default function AdminDashboard() {
                 fontWeight: 600,
                 textDecoration: 'none',
                 boxShadow: '0 2px 8px rgba(37, 99, 235, 0.4)',
+                whiteSpace: 'nowrap',
               }}
             >
               Full Profile
@@ -497,9 +509,9 @@ export default function AdminDashboard() {
         </div>
 
         {/* 5 KPI Cards for the selected restaurant */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+        <div className="restaurant-kpi-grid" style={{ minWidth: 0 }}>
           {/* Monthly Revenue */}
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
               <span style={{ color: '#38bdf8' }}>🌐</span> Monthly Revenue
             </div>
@@ -510,7 +522,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Food Sold */}
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
               <span style={{ color: '#34d399' }}>🍽️</span> Food Sold (kg)
             </div>
@@ -523,7 +535,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Avg Daily Waste */}
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
               <span style={{ color: '#f87171' }}>🗑️</span> Avg Daily Waste
             </div>
@@ -536,7 +548,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Waste Dollar Loss */}
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
               <span style={{ color: '#f59e0b' }}>💸</span> Waste Dollar Loss
             </div>
@@ -547,7 +559,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Gross Profit */}
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16 }}>
+          <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 12, padding: 16, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
               <span style={{ color: '#34d399' }}>💵</span> Gross Profit
             </div>
@@ -562,22 +574,22 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── ROW 3: CHARTS (Revenue Line Chart & Mass Flow Grouped Bar + Donut) ─ */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.95fr', gap: 20, marginBottom: 26 }}>
+      <div className="admin-grid-charts" style={{ minWidth: 0 }}>
         {/* Chart 1: Network Revenue, Food Cost & Gross Profit ($) */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
             <div>
               <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
                 Network Revenue, Food Cost & Gross Profit ($)
               </h3>
               <span style={{ fontSize: 12, color: '#94a3b8' }}>{periodConfig.label} chronological financial trend</span>
             </div>
-            <span style={{ fontSize: 11, background: 'rgba(52, 211, 153, 0.15)', color: '#34d399', padding: '3px 8px', borderRadius: 6, fontWeight: 700 }}>
+            <span style={{ fontSize: 11, background: 'rgba(52, 211, 153, 0.15)', color: '#34d399', padding: '3px 8px', borderRadius: 6, fontWeight: 700, flexShrink: 0 }}>
               ▲ +18.2% EBITDA
             </span>
           </div>
 
-          <div style={{ height: 260, width: '100%' }}>
+          <div style={{ height: 260, width: '100%', minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={periodConfig.financialData}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
@@ -598,7 +610,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Chart 2: Food Mass Flow: Sold vs Wasted (Tons) with Donut Gauge */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
           <div style={{ marginBottom: 14 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
               Food Mass Flow: Sold vs Wasted (Tons)
@@ -606,9 +618,9 @@ export default function AdminDashboard() {
             <span style={{ fontSize: 12, color: '#94a3b8' }}>Physical mass conversion efficiency across 77 kitchens</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 14, alignItems: 'center' }}>
+          <div className="donut-bar-container" style={{ minWidth: 0 }}>
             {/* Donut Gauge */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <div style={{ position: 'relative', width: 110, height: 110 }}>
                 <svg width="110" height="110" viewBox="0 0 110 110">
                   <circle cx="55" cy="55" r="44" stroke="rgba(239, 68, 68, 0.8)" strokeWidth="12" fill="none" />
@@ -635,7 +647,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Grouped Bar Chart: Food Sold vs Food Wasted */}
-            <div style={{ height: 230, width: '100%' }}>
+            <div style={{ height: 230, width: '100%', minWidth: 0 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={periodConfig.financialData}>
                   <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
@@ -656,7 +668,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── ROW 4: PROFITABILITY & WASTE BY CULINARY CATEGORY (WITH FOOD IMAGES) */}
-      <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, marginBottom: 26 }}>
+      <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, marginBottom: 26, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <div>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
@@ -667,7 +679,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* 7 Category Cards with Food Images */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14 }}>
+        <div className="admin-cuisine-grid" style={{ minWidth: 0 }}>
           {cuisineProfitabilityStats.map((c) => (
             <div
               key={c.cuisine}
@@ -678,6 +690,7 @@ export default function AdminDashboard() {
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
+                minWidth: 0,
               }}
             >
               {/* Food Image */}
@@ -717,9 +730,9 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── ROW 5: DAILY NETWORK WASTE & WASTE BY WEEKDAY ───────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 20, marginBottom: 26 }}>
+      <div className="admin-grid-waste" style={{ minWidth: 0 }}>
         {/* Daily Network Waste Chart */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div>
               <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
@@ -729,7 +742,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div style={{ height: 210, width: '100%' }}>
+          <div style={{ height: 210, width: '100%', minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={periodConfig.dailyWasteData}>
                 <defs>
@@ -752,7 +765,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Waste by Weekday */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
               Waste by weekday
@@ -762,7 +775,7 @@ export default function AdminDashboard() {
             </span>
           </div>
 
-          <div style={{ height: 210, width: '100%' }}>
+          <div style={{ height: 210, width: '100%', minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weekdayWasteStats}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
@@ -784,9 +797,9 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── ROW 6: BOTTOM 3 COLUMNS (Worst Restaurants, Alerts, Economic Impact) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr 1fr', gap: 20 }}>
+      <div className="admin-grid-bottom" style={{ minWidth: 0 }}>
         {/* Column 1: Top 10 Worst Restaurants */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <h3 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
               Top 10 worst restaurants <span style={{ fontSize: 11, color: '#64748b', fontWeight: 400 }}>(highest waste rate)</span>
@@ -796,36 +809,38 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead>
-              <tr style={{ color: '#64748b', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'left' }}>
-                <th style={{ paddingBottom: 8, fontWeight: 600 }}>#</th>
-                <th style={{ paddingBottom: 8, fontWeight: 600 }}>Restaurant</th>
-                <th style={{ paddingBottom: 8, fontWeight: 600 }}>Waste (kg/day)</th>
-                <th style={{ paddingBottom: 8, fontWeight: 600, textAlign: 'right' }}>Waste Rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topWorst.map((r) => (
-                <tr key={r.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                  <td style={{ padding: '8px 0', color: '#64748b' }}>{r.rank}.</td>
-                  <td style={{ padding: '8px 0' }}>
-                    <Link to={r.link} style={{ color: '#f8fafc', textDecoration: 'none', fontWeight: 600 }}>
-                      #{r.id} <span style={{ color: '#94a3b8', fontWeight: 400 }}>{r.name}</span>
-                    </Link>
-                  </td>
-                  <td style={{ padding: '8px 0', color: '#cbd5e1' }}>{r.waste}</td>
-                  <td style={{ padding: '8px 0', textAlign: 'right', color: '#f87171', fontWeight: 700 }}>
-                    {r.rate}
-                  </td>
+          <div className="table-responsive-wrapper">
+            <table style={{ width: '100%', minWidth: 280, borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead>
+                <tr style={{ color: '#64748b', borderBottom: '1px solid rgba(255,255,255,0.06)', textAlign: 'left' }}>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>#</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Restaurant</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600 }}>Waste (kg/day)</th>
+                  <th style={{ paddingBottom: 8, fontWeight: 600, textAlign: 'right' }}>Waste Rate</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {topWorst.map((r) => (
+                  <tr key={r.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                    <td style={{ padding: '8px 0', color: '#64748b' }}>{r.rank}.</td>
+                    <td style={{ padding: '8px 0' }}>
+                      <Link to={r.link} style={{ color: '#f8fafc', textDecoration: 'none', fontWeight: 600 }}>
+                        #{r.id} <span style={{ color: '#94a3b8', fontWeight: 400 }}>{r.name}</span>
+                      </Link>
+                    </td>
+                    <td style={{ padding: '8px 0', color: '#cbd5e1' }}>{r.waste}</td>
+                    <td style={{ padding: '8px 0', textAlign: 'right', color: '#f87171', fontWeight: 700 }}>
+                      {r.rate}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {/* Column 2: System Alerts with Severity, Resolution, and Reconcile Modal */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <h3 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 6 }}>
               <span>🔔</span> System Alerts
@@ -919,6 +934,7 @@ export default function AdminDashboard() {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
+            minWidth: 0,
           }}
         >
           <div>
@@ -930,15 +946,15 @@ export default function AdminDashboard() {
             </div>
 
             {/* 3 Impact Badges */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10 }}>
+            <div className="impact-badges-grid">
+              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#94a3b8' }}>
                   <Leaf size={11} style={{ color: '#34d399' }} /> Waste reduction
                 </div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: '#34d399', marginTop: 4 }}>71%</div>
               </div>
 
-              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10 }}>
+              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#94a3b8' }}>
                   ☁️ CO₂e avoided
                 </div>
@@ -947,7 +963,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10 }}>
+              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 10, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#94a3b8' }}>
                   💵 EBITDA Saved
                 </div>
@@ -996,18 +1012,22 @@ export default function AdminDashboard() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
           }}
         >
           <div
             style={{
-              maxWidth: 580,
+              maxWidth: 'min(580px, 94vw)',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               width: '100%',
               background: '#0b1120',
               border: '1px solid rgba(16, 185, 129, 0.4)',
               borderRadius: 18,
-              padding: 28,
+              padding: '24px 20px',
               boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -1034,7 +1054,7 @@ export default function AdminDashboard() {
               <div style={{ fontSize: 12, fontWeight: 700, color: '#34d399', marginBottom: 8 }}>
                 ✓ Physical Mass Balance Audit (Food Prepared = Food Sold + Food Wasted)
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10, fontSize: 12 }}>
                 <div>
                   <span style={{ color: '#94a3b8' }}>Prepared:</span>
                   <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: 15 }}>12,730 kg</div>
@@ -1053,7 +1073,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
               <button
                 onClick={() => setReconcileModalOpen(false)}
                 style={{ padding: '9px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: '#cbd5e1', fontSize: 13, cursor: 'pointer' }}
@@ -1083,17 +1103,21 @@ export default function AdminDashboard() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
           }}
         >
           <div
             style={{
-              maxWidth: 580,
+              maxWidth: 'min(580px, 94vw)',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               width: '100%',
               background: '#0b1120',
               border: '1px solid rgba(255, 255, 255, 0.15)',
               borderRadius: 18,
-              padding: 28,
+              padding: '24px 20px',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -1140,7 +1164,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
               <button
                 onClick={() => handleResolveAlert(activeAlertModal.id, 'In Progress')}
                 style={{ padding: '8px 14px', borderRadius: 8, background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.3)', color: '#f59e0b', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
@@ -1170,17 +1194,21 @@ export default function AdminDashboard() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
           }}
         >
           <div
             style={{
-              maxWidth: 620,
+              maxWidth: 'min(620px, 94vw)',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               width: '100%',
               background: '#0b1120',
               border: '1px solid rgba(59, 130, 246, 0.4)',
               borderRadius: 18,
-              padding: 28,
+              padding: '24px 20px',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -1248,17 +1276,21 @@ export default function AdminDashboard() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
           }}
         >
           <div
             style={{
-              maxWidth: 620,
+              maxWidth: 'min(620px, 94vw)',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               width: '100%',
               background: '#0b1120',
               border: '1px solid rgba(16, 185, 129, 0.4)',
               borderRadius: 18,
-              padding: 28,
+              padding: '24px 20px',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -1276,18 +1308,18 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18 }}>
-              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 18 }}>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>Forecast MAE</div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: '#38bdf8', marginTop: 4 }}>4.8%</div>
                 <div style={{ fontSize: 10, color: '#34d399' }}>Target &lt; 7.0% (Passing)</div>
               </div>
-              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>Stockout Rate</div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: '#34d399', marginTop: 4 }}>0.8%</div>
                 <div style={{ fontSize: 10, color: '#94a3b8' }}>Under CR=0.75 buffer</div>
               </div>
-              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>Waste Conversion</div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: '#f59e0b', marginTop: 4 }}>6.3%</div>
                 <div style={{ fontSize: 10, color: '#34d399' }}>93.7% converted to sales</div>
@@ -1338,17 +1370,21 @@ export default function AdminDashboard() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
           }}
         >
           <div
             style={{
-              maxWidth: 680,
+              maxWidth: 'min(680px, 94vw)',
+              maxHeight: '88vh',
+              overflowY: 'auto',
               width: '100%',
               background: '#0b1120',
               border: '1px solid rgba(59, 130, 246, 0.4)',
               borderRadius: 18,
-              padding: 28,
+              padding: '24px 20px',
+              boxSizing: 'border-box',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -1371,23 +1407,23 @@ export default function AdminDashboard() {
               <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 8 }}>
                 Item-Level Food Waste Contribution (Top 4 High-Volume Dishes)
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Pad Thai</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: '#f87171', marginTop: 2 }}>32.4 kg</div>
                   <div style={{ fontSize: 10, color: '#94a3b8' }}>40% of waste</div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Green Curry</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: '#f59e0b', marginTop: 2 }}>24.2 kg</div>
                   <div style={{ fontSize: 10, color: '#94a3b8' }}>30% of waste</div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Tom Yum</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: '#38bdf8', marginTop: 2 }}>14.8 kg</div>
                   <div style={{ fontSize: 10, color: '#94a3b8' }}>18% of waste</div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)', minWidth: 0 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Spring Rolls</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: '#34d399', marginTop: 2 }}>9.4 kg</div>
                   <div style={{ fontSize: 10, color: '#94a3b8' }}>12% of waste</div>
@@ -1400,7 +1436,7 @@ export default function AdminDashboard() {
               <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8', marginBottom: 6 }}>
                 🧠 ML Model SHAP Explanation (Key Factors Impacting Daily Target)
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, fontSize: 11 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, fontSize: 11 }}>
                 <div>
                   <span style={{ color: '#94a3b8' }}>Saturday Surge:</span>
                   <div style={{ fontWeight: 700, color: '#f87171' }}>+28% Demand Uplift</div>
@@ -1426,7 +1462,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
               <button
                 onClick={() => setDrilldownModalOpen(false)}
                 style={{ padding: '8px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: '#cbd5e1', fontSize: 13, cursor: 'pointer' }}

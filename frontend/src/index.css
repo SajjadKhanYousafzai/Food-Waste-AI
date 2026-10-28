@@ -1176,3 +1176,213 @@ tbody tr:hover { background: rgba(99,102,241,0.05); }
     flex-direction: column;
   }
 }
+
+/* ── BULLETPROOF RESPONSIVENESS & ZERO HORIZONTAL SCROLL ─────── */
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.portal-layout {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.portal-main {
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.portal-content {
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.admin-dashboard-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* Row 1 KPI cards */
+.admin-grid-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Row 2 Restaurant Explorer */
+.restaurant-explorer {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.restaurant-explorer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.restaurant-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Row 3 Charts Breakpoint */
+.admin-grid-charts {
+  display: grid;
+  grid-template-columns: 1.2fr 0.95fr;
+  gap: 20px;
+  margin-bottom: 26px;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1120px) {
+  .admin-grid-charts {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Row 4 Culinary categories */
+.admin-cuisine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Row 5 Waste Charts Breakpoint */
+.admin-grid-waste {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px;
+  margin-bottom: 26px;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .admin-grid-waste {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Row 6 Bottom 3-Columns Breakpoint */
+.admin-grid-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1280px) {
+  .admin-grid-bottom {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .admin-grid-bottom > :last-child {
+    grid-column: span 2 !important;
+  }
+}
+
+@media (max-width: 860px) {
+  .admin-grid-bottom {
+    grid-template-columns: 1fr !important;
+  }
+  .admin-grid-bottom > :last-child {
+    grid-column: span 1 !important;
+  }
+}
+
+/* Inside Donut & Bar Chart */
+.donut-bar-container {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .donut-bar-container {
+    grid-template-columns: 1fr !important;
+    justify-items: center !important;
+    text-align: center;
+  }
+}
+
+.impact-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 520px) {
+  .impact-badges-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Responsive Table Wrapper */
+.table-responsive-wrapper {
+  overflow-x: auto;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Live Clock Badge Responsiveness */
+@media (max-width: 960px) {
+  .live-clock-badge {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    gap: 6px !important;
+  }
+  .live-clock-badge-shift {
+    display: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .portal-header {
+    padding: 10px 14px !important;
+    height: auto !important;
+    min-height: 56px !important;
+  }
+  .portal-content {
+    padding: 16px 12px !important;
+  }
+  .live-clock-badge-date {
+    display: none !important;
+  }
+  .live-clock-badge-sep {
+    display: none !important;
+  }
+}
+
