@@ -1,31 +1,19 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
-  TrendingUp,
-  TrendingDown,
-  AlertTriangle,
-  Info,
-  DollarSign,
-  Scale,
   Sparkles,
-  Search,
-  ChevronRight,
-  ShieldAlert,
   ArrowRight,
-  PieChart as PieIcon,
-  BarChart3,
-  Building2,
-  Store,
   Calendar,
-  CheckCircle2,
-  Clock,
   X,
-  FileCheck,
   Leaf,
   Layers,
+  TrendingUp,
+  BarChart3,
+  CheckCircle2,
+  AlertTriangle,
   Utensils,
-  HelpCircle,
+  Activity,
 } from 'lucide-react'
 import {
   LineChart,
@@ -51,18 +39,15 @@ import {
   initialAlerts,
 } from '../../lib/seedData'
 import { dataStore } from '../../lib/dataStore'
-import { Restaurant, Alert, Prediction, Outcome } from '../../lib/supabase'
-import LiveClockBadge from '../../components/LiveClockBadge'
-import { formatNiceDate, formatDateTimeNice } from '../../lib/dateUtils'
+import { Restaurant, Alert } from '../../lib/supabase'
 
 export default function AdminDashboard() {
-  const navigate = useNavigate()
   const [period, setPeriod] = useState<'30d' | '90d' | '1y'>('90d')
   const [restaurants, setRestaurants] = useState<Restaurant[]>(initialRestaurants)
   const [selectedRestId, setSelectedRestId] = useState<string>('rest-43-uuid')
   const [alerts, setAlerts] = useState<Alert[]>(initialAlerts)
 
-  // Modals & Drawers
+  // Interactive Modals (Checklist Items 1, 3, 4, 5, 6)
   const [activeAlertModal, setActiveAlertModal] = useState<Alert | null>(null)
   const [reconcileModalOpen, setReconcileModalOpen] = useState(false)
   const [methodologyModalOpen, setMethodologyModalOpen] = useState(false)
@@ -171,7 +156,7 @@ export default function AdminDashboard() {
     toast.success(`Telemetry recalibrated to: ${label}`)
   }
 
-  // Handle reconciliation of Alert #4
+  // Handle reconciliation of Alert #4 (Checklist Item 1)
   const handleConfirmReconcile = async () => {
     const alertToFix = alerts.find(a => a.id === 'alert-4' || a.title.includes('conflicting'))
     if (alertToFix) {
@@ -194,7 +179,7 @@ export default function AdminDashboard() {
     loadData()
   }
 
-  // Handle general alert resolution
+  // Handle general alert resolution (Checklist Item 4)
   const handleResolveAlert = async (alertId: string, newStatus: 'Open' | 'In Progress' | 'Resolved') => {
     const target = alerts.find(a => a.id === alertId)
     if (!target) return
@@ -253,6 +238,8 @@ export default function AdminDashboard() {
                 Network Overview & ERP Telemetry
               </h1>
               <span
+                onClick={() => setFreshnessModalOpen(true)}
+                title="Click to view Prediction Tracking & Freshness SLA"
                 style={{
                   fontSize: 12,
                   background: 'rgba(16, 185, 129, 0.15)',
@@ -264,7 +251,11 @@ export default function AdminDashboard() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 4,
+                  cursor: 'pointer',
+                  transition: 'transform 0.15s ease',
                 }}
+                onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
+                onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
               >
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#34d399' }} />
                 77 Locations
@@ -465,6 +456,25 @@ export default function AdminDashboard() {
               ))}
             </select>
 
+            <button
+              onClick={() => setDrilldownModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 14px',
+                borderRadius: 8,
+                background: 'rgba(59, 130, 246, 0.15)',
+                border: '1px solid rgba(59, 130, 246, 0.4)',
+                color: '#60a5fa',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <BarChart3 size={14} /> Item Drill-Down
+            </button>
+
             <Link
               to={`/admin/restaurants/${selectedRestaurant.id}`}
               style={{
@@ -601,9 +611,7 @@ export default function AdminDashboard() {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ position: 'relative', width: 110, height: 110 }}>
                 <svg width="110" height="110" viewBox="0 0 110 110">
-                  {/* Background circle */}
                   <circle cx="55" cy="55" r="44" stroke="rgba(239, 68, 68, 0.8)" strokeWidth="12" fill="none" />
-                  {/* Foreground progress circle (93.7%) */}
                   <circle
                     cx="55"
                     cy="55"
@@ -678,7 +686,6 @@ export default function AdminDashboard() {
                   src={c.imageLocal}
                   alt={c.cuisine}
                   onError={(e) => {
-                    // Fallback to high-res online image if local file still copying
                     ;(e.target as HTMLImageElement).src = c.imageUrl
                   }}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -1042,7 +1049,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 10, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 8 }}>
-                <strong>Audit Resolution:</strong> 8.4% belonged to Restaurant #13 (American Diner) and was cross-mapped during legacy data migration. Branch #43's true conservation rate is verified at <strong>6.9%</strong>.
+                <strong>Audit Resolution:</strong> 8.4% belonged to Restaurant #13 (American Diner) and was cross-mapped during legacy data migration. Branch #43&apos;s true conservation rate is verified at <strong>6.9%</strong>.
               </div>
             </div>
 
@@ -1223,6 +1230,217 @@ export default function AdminDashboard() {
                 style={{ padding: '8px 18px', borderRadius: 8, background: '#2563eb', border: 'none', color: '#ffffff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
               >
                 Close Audit Guide
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 4: PREDICTION-VS-ACTUAL & DATA FRESHNESS SLA (CHECKLIST ITEM 3) ── */}
+      {freshnessModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 620,
+              width: '100%',
+              background: '#0b1120',
+              border: '1px solid rgba(16, 185, 129, 0.4)',
+              borderRadius: 18,
+              padding: 28,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Activity size={22} style={{ color: '#34d399' }} />
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                  Network Prediction Tracking & Telemetry Freshness
+                </h3>
+              </div>
+              <button
+                onClick={() => setFreshnessModalOpen(false)}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18 }}>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ fontSize: 11, color: '#94a3b8' }}>Forecast MAE</div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#38bdf8', marginTop: 4 }}>4.8%</div>
+                <div style={{ fontSize: 10, color: '#34d399' }}>Target &lt; 7.0% (Passing)</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ fontSize: 11, color: '#94a3b8' }}>Stockout Rate</div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#34d399', marginTop: 4 }}>0.8%</div>
+                <div style={{ fontSize: 10, color: '#94a3b8' }}>Under CR=0.75 buffer</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.03)', padding: 12, borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ fontSize: 11, color: '#94a3b8' }}>Waste Conversion</div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#f59e0b', marginTop: 4 }}>6.3%</div>
+                <div style={{ fontSize: 10, color: '#34d399' }}>93.7% converted to sales</div>
+              </div>
+            </div>
+
+            <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <CheckCircle2 size={14} style={{ color: '#34d399' }} /> Live Telemetry Freshness Status across 77 Locations
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cbd5e1' }}>
+                  <span>Real-time connected (&lt; 15 min):</span>
+                  <strong style={{ color: '#34d399' }}>75 / 77 Locations (97.4%)</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cbd5e1' }}>
+                  <span>Pending actuals ingestion:</span>
+                  <strong style={{ color: '#f59e0b' }}>1 Location (#52 - Under Shift Audit)</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#cbd5e1' }}>
+                  <span>Disconnected telemetry:</span>
+                  <strong style={{ color: '#ef4444' }}>1 Location (#24 - 175 days silent)</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setFreshnessModalOpen(false)}
+                style={{ padding: '8px 18px', borderRadius: 8, background: '#10b981', border: 'none', color: '#ffffff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Acknowledge Freshness SLA
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 5: RESTAURANT DRILL-DOWN & AI RECOMMENDATIONS (CHECKLIST ITEM 5) ── */}
+      {drilldownModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 680,
+              width: '100%',
+              background: '#0b1120',
+              border: '1px solid rgba(59, 130, 246, 0.4)',
+              borderRadius: 18,
+              padding: 28,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Utensils size={20} style={{ color: '#38bdf8' }} />
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                  #{selectedRestaurant.code || selectedRestaurant.name} Drill-Down & AI Recommendations
+                </h3>
+              </div>
+              <button
+                onClick={() => setDrilldownModalOpen(false)}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Menu Item Breakdown */}
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 8 }}>
+                Item-Level Food Waste Contribution (Top 4 High-Volume Dishes)
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Pad Thai</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#f87171', marginTop: 2 }}>32.4 kg</div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>40% of waste</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Green Curry</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#f59e0b', marginTop: 2 }}>24.2 kg</div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>30% of waste</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Tom Yum</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#38bdf8', marginTop: 2 }}>14.8 kg</div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>18% of waste</div>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600 }}>Spring Rolls</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: '#34d399', marginTop: 2 }}>9.4 kg</div>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>12% of waste</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Shift & XGBoost Explanation */}
+            <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8', marginBottom: 6 }}>
+                🧠 ML Model SHAP Explanation (Key Factors Impacting Daily Target)
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, fontSize: 11 }}>
+                <div>
+                  <span style={{ color: '#94a3b8' }}>Saturday Surge:</span>
+                  <div style={{ fontWeight: 700, color: '#f87171' }}>+28% Demand Uplift</div>
+                </div>
+                <div>
+                  <span style={{ color: '#94a3b8' }}>Rain / Bad Weather:</span>
+                  <div style={{ fontWeight: 700, color: '#38bdf8' }}>-12% Dine-in volume</div>
+                </div>
+                <div>
+                  <span style={{ color: '#94a3b8' }}>Lead Time Variance:</span>
+                  <div style={{ fontWeight: 700, color: '#34d399' }}>+8% Buffer Applied</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Actionable ERP Recommendation */}
+            <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: 10, padding: 14, marginBottom: 18 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#34d399', marginBottom: 4 }}>
+                💡 Actionable Kitchen Recommendation
+              </div>
+              <div style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.4 }}>
+                Reduce Pad Thai pre-cooked batch sizes by 12 kg during Tuesday afternoon lull. Apply Newsvendor asymmetric safety stock (+15% prep) starting Saturday 11:30 AM lunch shift to capture weekend EBITDA peak without incurring Sunday waste.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                onClick={() => setDrilldownModalOpen(false)}
+                style={{ padding: '8px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: 'none', color: '#cbd5e1', fontSize: 13, cursor: 'pointer' }}
+              >
+                Close
+              </button>
+              <button
+                onClick={() => {
+                  toast.success('Recommendation sent directly to Store Manager Alex Rivera!')
+                  setDrilldownModalOpen(false)
+                }}
+                style={{ padding: '8px 18px', borderRadius: 8, background: '#2563eb', border: 'none', color: '#ffffff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+              >
+                Push Directive to Manager
               </button>
             </div>
           </div>
