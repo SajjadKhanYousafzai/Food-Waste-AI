@@ -271,10 +271,19 @@ export default function AdminUsers() {
                 <select
                   value={role}
                   onChange={e => setRole(e.target.value as any)}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: 8, background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', color: '#f8fafc', boxSizing: 'border-box' }}
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: 8,
+                    background: '#0f172a',
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    color: '#f8fafc',
+                    boxSizing: 'border-box',
+                    colorScheme: 'dark',
+                  }}
                 >
-                  <option value="restaurant">Restaurant Manager</option>
-                  <option value="admin">System Administrator</option>
+                  <option value="restaurant" style={{ background: '#0f172a', color: '#f8fafc' }}>Restaurant Manager</option>
+                  <option value="admin" style={{ background: '#0f172a', color: '#f8fafc' }}>System Administrator</option>
                 </select>
               </div>
 

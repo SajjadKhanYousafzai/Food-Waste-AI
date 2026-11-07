@@ -36,6 +36,26 @@ export interface PredictResponse {
   all_model_predictions: Record<string, number>
   assessment: string
   features_used: string[]
+  adaptive_offset_applied?: number
+  feedback_samples_count?: number
+}
+
+export interface FeedbackRequest {
+  restaurant_id: number
+  actual_prep_kg: number
+  actual_sold_kg: number
+  actual_waste_kg: number
+  predicted_waste_kg: number
+  notes?: string
+  features?: Record<string, any>
+}
+
+export interface FeedbackStatus {
+  status: string
+  feedback_samples: number
+  restaurant_biases: Record<string, number>
+  last_updated: string | null
+  model_retrain_status: string
 }
 
 export interface ModelMetrics {
@@ -50,4 +70,7 @@ export const mlApi = {
   getMetrics: () => api.get<ModelMetrics[]>('/metrics'),
   getModels: () => api.get('/models'),
   health: () => api.get('/health'),
+  submitFeedback: (data: FeedbackRequest) => api.post<{ status: string; message: string; updated_adaptive_bias: number }>('/outcomes/feedback', data),
+  getFeedbackStatus: () => api.get<FeedbackStatus>('/model/feedback-status'),
+  retrainModel: () => api.post<{ status: string; message: string }>('/retrain'),
 }

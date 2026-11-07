@@ -6,13 +6,21 @@ import { getRelativeDateString, formatNiceDate } from '../../lib/dateUtils'
 
 export default function RestaurantPerformance() {
   const [period, setPeriod] = useState('90d')
+  const [restaurants, setRestaurants] = useState<any[]>([])
+  const [selectedRestId, setSelectedRestId] = useState(dataStore.getActiveRestaurantId())
   const [chartData, setChartData] = useState<any[]>([])
+  const [activeRest, setActiveRest] = useState<any>(null)
 
-  const loadData = async () => {
-    const [outs, preds] = await Promise.all([
-      dataStore.getOutcomes('rest-43-uuid'),
-      dataStore.getPredictions('rest-43-uuid'),
+  const loadData = async (targetId: string) => {
+    const [rests, outs, preds] = await Promise.all([
+      dataStore.getRestaurants(),
+      dataStore.getOutcomes(targetId),
+      dataStore.getPredictions(targetId),
     ])
+
+    setRestaurants(rests)
+    const current = rests.find(r => r.id === targetId || String(r.code) === targetId)
+    setActiveRest(current)
 
     const baseline = [
       { month: formatNiceDate(getRelativeDateString(45)).slice(0, 6), actual: 360, predicted: 375 },
@@ -39,36 +47,64 @@ export default function RestaurantPerformance() {
   }
 
   useEffect(() => {
-    loadData()
-    const handleSync = () => loadData()
+    loadData(selectedRestId)
+    const handleSync = () => {
+      const active = dataStore.getActiveRestaurantId()
+      setSelectedRestId(active)
+      loadData(active)
+    }
     window.addEventListener('wastewatch_data_change', handleSync)
     return () => window.removeEventListener('wastewatch_data_change', handleSync)
-  }, [])
+  }, [selectedRestId])
+
+  const handleRestaurantSwitch = (newId: string) => {
+    setSelectedRestId(newId)
+    dataStore.setActiveRestaurantId(newId)
+  }
+
+  const wasteRateDisplay = activeRest?.waste_rate_pct ? `${activeRest.waste_rate_pct}%` : '6.9%'
 
   return (
     <div style={{ maxWidth: 1300, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-            My performance
+            {activeRest?.name || 'Restaurant Performance'}
           </h1>
           <p style={{ color: '#94a3b8', fontSize: 13, margin: '4px 0 0' }}>
-            Store #43 model calibration, error distribution, and network peer benchmark
+            #{activeRest?.code || 43} ({activeRest?.cuisine || 'Kitchen'}) model calibration, error distribution, and peer benchmark
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 13, color: '#94a3b8' }}>Period:</span>
-          <select
-            value={period}
-            onChange={e => setPeriod(e.target.value)}
-            style={{ padding: '8px 14px', borderRadius: 8, background: '#0b1120', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', fontSize: 13 }}
-          >
-            <option value="90d">Last 90 days</option>
-            <option value="180d">Last 180 days</option>
-            <option value="1y">Last 12 months</option>
-          </select>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#0b1120', padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }}>
+            <Store size={14} style={{ color: '#34d399' }} />
+            <select
+              value={selectedRestId}
+              onChange={e => handleRestaurantSwitch(e.target.value)}
+              style={{ background: 'transparent', border: 'none', color: '#f8fafc', fontSize: 13, outline: 'none', cursor: 'pointer' }}
+            >
+              {restaurants.map(r => (
+                <option key={r.id} value={r.id} style={{ background: '#0b1120', color: '#fff' }}>
+                  {r.name} (#{r.code || 43})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 13, color: '#94a3b8' }}>Period:</span>
+            <select
+              value={period}
+              onChange={e => setPeriod(e.target.value)}
+              style={{ padding: '8px 14px', borderRadius: 8, background: '#0b1120', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', fontSize: 13 }}
+            >
+              <option value="90d">Last 90 days</option>
+              <option value="180d">Last 180 days</option>
+              <option value="1y">Last 12 months</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -90,7 +126,7 @@ export default function RestaurantPerformance() {
         </div>
 
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#f87171' }}>8.4 %</div>
+          <div style={{ fontSize: 32, fontWeight: 800, color: '#f87171' }}>{wasteRateDisplay}</div>
           <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>My waste rate</div>
         </div>
       </div>

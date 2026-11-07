@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { dataStore } from '../lib/dataStore'
 import LiveClockBadge from './LiveClockBadge'
 import {
   LayoutDashboard,
@@ -20,6 +21,27 @@ export default function RestaurantLayout() {
   const navigate = useNavigate()
   const [profileOpen, setProfileOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [activeRestInfo, setActiveRestInfo] = useState<{ name: string; code: number; cuisine: string }>({
+    name: 'Restaurant 43 (Thai Spice)',
+    code: 43,
+    cuisine: 'Thai',
+  })
+
+  const updateRestInfo = () => {
+    const currentId = dataStore.getActiveRestaurantId()
+    dataStore.getRestaurants().then(list => {
+      const found = list.find(r => r.id === currentId || String(r.code) === currentId)
+      if (found) {
+        setActiveRestInfo({ name: found.name, code: found.code || 43, cuisine: found.cuisine || 'Cuisine' })
+      }
+    })
+  }
+
+  useEffect(() => {
+    updateRestInfo()
+    window.addEventListener('wastewatch_data_change', updateRestInfo)
+    return () => window.removeEventListener('wastewatch_data_change', updateRestInfo)
+  }, [])
 
   const handleSwitchToAdmin = () => {
     loginAsRole('admin')
@@ -148,7 +170,7 @@ export default function RestaurantLayout() {
               fontWeight: 600,
               color: '#34d399',
             }}>
-              <span>🏪 Restaurant #43 (Thai • City 654)</span>
+              <span>🏪 #{activeRestInfo.code} – {activeRestInfo.name} ({activeRestInfo.cuisine})</span>
             </div>
           </div>
 

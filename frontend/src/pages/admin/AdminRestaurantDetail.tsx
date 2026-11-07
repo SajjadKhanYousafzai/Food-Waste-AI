@@ -14,19 +14,23 @@ export default function AdminRestaurantDetail() {
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const [loading, setLoading] = useState(true)
 
+  const load = async () => {
+    if (!id) return
+    setLoading(true)
+    const r = await dataStore.getRestaurantById(id)
+    setRestaurant(r || null)
+    const p = await dataStore.getPredictions(r?.id || id)
+    setPredictions(p)
+    const o = await dataStore.getOutcomes(r?.id || id)
+    setOutcomes(o)
+    setLoading(false)
+  }
+
   useEffect(() => {
-    async function load() {
-      if (!id) return
-      setLoading(true)
-      const r = await dataStore.getRestaurantById(id)
-      setRestaurant(r || null)
-      const p = await dataStore.getPredictions(r?.id || id)
-      setPredictions(p)
-      const o = await dataStore.getOutcomes(r?.id || id)
-      setOutcomes(o)
-      setLoading(false)
-    }
     load()
+    const handleSync = () => load()
+    window.addEventListener('wastewatch_data_change', handleSync)
+    return () => window.removeEventListener('wastewatch_data_change', handleSync)
   }, [id])
 
   // 12-month waste trend mock data matching wireframe with peak in July

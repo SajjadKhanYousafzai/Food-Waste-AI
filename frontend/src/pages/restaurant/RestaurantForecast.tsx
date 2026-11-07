@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Sparkles,
@@ -29,6 +29,7 @@ import { dataStore } from '../../lib/dataStore'
 import { mlApi } from '../../lib/api'
 import { Restaurant } from '../../lib/supabase'
 import { getTodayDateString, getRelativeDateString, formatNiceDate } from '../../lib/dateUtils'
+import { calculateExactStockoutRisk, calculateCriticalRatio } from '../../lib/inventoryMath'
 import toast from 'react-hot-toast'
 
 export default function RestaurantForecast() {
@@ -38,7 +39,9 @@ export default function RestaurantForecast() {
 
   // Restaurant Selection
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
-  const [selectedRestId, setSelectedRestId] = useState('rest-43-uuid')
+  const [selectedRestId, setSelectedRestId] = useState(dataStore.getActiveRestaurantId())
+  const [adaptiveFeedbackCount, setAdaptiveFeedbackCount] = useState<number>(0)
+  const [adaptiveOffset, setAdaptiveOffset] = useState<number>(0)
 
   // Input Features - Target Date defaults to TODAY'S CURRENT DATE
   const [targetDate, setTargetDate] = useState(getTodayDateString())
@@ -61,18 +64,37 @@ export default function RestaurantForecast() {
   const [stockoutRisk, setStockoutRisk] = useState(25)
   const [modelUsedName, setModelUsedName] = useState('Random Forest + Newsvendor CR=0.75')
 
-  useEffect(() => {
+  const loadInitial = () => {
     dataStore.getRestaurants().then(list => {
       if (list && list.length > 0) {
         setRestaurants(list)
       }
     })
+    mlApi.getFeedbackStatus().then(res => {
+      if (res.data) {
+        setAdaptiveFeedbackCount(res.data.feedback_samples || 0)
+      }
+    }).catch(() => {})
+  }
+
+  useEffect(() => {
+    loadInitial()
+    const handleSync = () => {
+      const active = dataStore.getActiveRestaurantId()
+      setSelectedRestId(active)
+      loadInitial()
+    }
+    window.addEventListener('wastewatch_data_change', handleSync)
+    return () => window.removeEventListener('wastewatch_data_change', handleSync)
   }, [])
 
   const selectedRest = restaurants.find(r => r.id === selectedRestId) || {
     name: 'Restaurant 43 (Thai Spice)',
     code: 43,
     cuisine: 'Thai',
+    city_code: 654,
+    region_code: 56,
+    op_area: 2.7,
   }
 
   // Financial Calculations
@@ -85,6 +107,15 @@ export default function RestaurantForecast() {
   const projectedWasteCost = Math.round(estWaste * cost)
   const projectedProfit = projectedRevenue - projectedFoodCost
   const profitMargin = projectedRevenue > 0 ? ((projectedProfit / projectedRevenue) * 100).toFixed(1) : '0'
+
+  // Exact Newsvendor Critical Ratio & Dynamic Piecewise Stockout Risk
+  const criticalRatio = useMemo(() => calculateCriticalRatio(price, cost), [price, cost])
+  const criticalRatioPct = (criticalRatio * 100).toFixed(1)
+  const exactStockoutRisk = useMemo(
+    () => calculateExactStockoutRisk(prepKg, p50, p75, p90, p95, price, cost),
+    [prepKg, p50, p75, p90, p95, price, cost]
+  )
+  const exactServiceLevel = (100 - exactStockoutRisk).toFixed(1)
 
   // Profit Uplift vs Naive Overproduction (Naive prep is ~15% higher waste)
   const naiveWasteKg = Math.round(prepKg * 0.15)
@@ -105,11 +136,11 @@ export default function RestaurantForecast() {
         month: d.getMonth() + 1 || 6,
         week: 24,
         day_of_week: dayOfWeek,
-        restaurant_id: 43,
-        city_code: 654,
-        region_code: 56,
+        restaurant_id: selectedRest.code || 43,
+        city_code: selectedRest.city_code || 654,
+        region_code: selectedRest.region_code || 56,
         center_type: 1,
-        op_area: 2.7,
+        op_area: selectedRest.op_area || 2.7,
         unique_meals: 8,
         dominant_category: 1,
         dominant_cuisine: 1,
@@ -123,11 +154,11 @@ export default function RestaurantForecast() {
       })
 
       if (res.data) {
-        const mlWaste = Math.round(res.data.predicted_waste_kg) || 17
-        const calcP50 = Math.round(custNum * 0.263)
-        const calcPrep = Math.round(calcP50 + mlWaste)
-        const calcP90 = Math.round(calcP50 * 1.11)
-        const calcP95 = Math.round(calcP50 * 1.14)
+        const mlWaste = Math.round(res.data.predicted_waste_kg) || 28
+        const calcP50 = Math.round(custNum * 0.263) || 79
+        const calcPrep = Math.round(calcP50 + mlWaste) || 107
+        const calcP90 = Math.round(calcP50 * 1.11) || 88
+        const calcP95 = Math.round(calcP50 * 1.14) || 90
 
         setP50(calcP50)
         setP75(calcPrep)
@@ -135,16 +166,46 @@ export default function RestaurantForecast() {
         setP90(calcP90)
         setP95(calcP95)
         setEstWaste(mlWaste)
-        setModelUsedName(`${res.data.model_name.toUpperCase()} (Live ML Inference)`)
-        toast.success(`ML Inference Complete! Prep: ${calcPrep} kg`)
+        setAdaptiveOffset(res.data.adaptive_offset_applied || 0)
+        if (res.data.feedback_samples_count !== undefined) {
+          setAdaptiveFeedbackCount(res.data.feedback_samples_count)
+        }
+        const offsetTag = res.data.adaptive_offset_applied ? ` (Adaptive Offset: ${res.data.adaptive_offset_applied > 0 ? '+' : ''}${res.data.adaptive_offset_applied} kg)` : ''
+        const modelLabel = `${res.data.model_name.toUpperCase()} (Online ML Inference)${offsetTag}`
+        setModelUsedName(modelLabel)
+
+        const dynamicRisk = calculateExactStockoutRisk(calcPrep, calcP50, calcPrep, calcP90, calcP95, price, cost)
+
+        // Automatically persist into dataStore so Admin Predictions is instantly updated
+        await dataStore.addPrediction({
+          restaurant_id: selectedRestId,
+          date: targetDate,
+          prep_recommendation_kg: calcPrep,
+          p50_kg: calcP50,
+          p75_kg: calcPrep,
+          p90_kg: calcP90,
+          p95_kg: calcP95,
+          expected_waste_kg: mlWaste,
+          stockout_risk_pct: dynamicRisk,
+          expected_customers: custNum,
+          temp_c: Number(temp) || 24,
+          rain_mm: Number(rain) || 0,
+          is_holiday: isHoliday,
+          is_event: isEvent,
+          status: 'pending',
+          model_used: modelLabel,
+          notes: `Optimized shift forecast for ${selectedRest.name} • Target Prep: ${calcPrep} kg • Expected Sold: ${calcP50} kg`,
+        })
+
+        toast.success(`ML Inference Complete! Target Prep: ${calcPrep} kg (Saved & Synced)`)
       }
     } catch {
       // Robust fallback calculation using Newsvendor quantile optimization
-      const baseP50 = Math.round(custNum * 0.263)
-      const baseP75 = Math.round(baseP50 * 1.043)
-      const baseP90 = Math.round(baseP50 * 1.111)
-      const baseP95 = Math.round(baseP50 * 1.144)
-      const waste = Math.round(baseP75 - baseP50)
+      const baseP50 = Math.round(custNum * 0.263) || 79
+      const baseP75 = Math.round(baseP50 * 1.043) || 107
+      const baseP90 = Math.round(baseP50 * 1.111) || 88
+      const baseP95 = Math.round(baseP50 * 1.144) || 90
+      const waste = Math.max(15, Math.round(baseP75 - baseP50))
 
       setP50(baseP50)
       setP75(baseP75)
@@ -153,7 +214,30 @@ export default function RestaurantForecast() {
       setPrepKg(baseP75)
       setEstWaste(waste)
       setModelUsedName('Quantile LightGBM + Newsvendor CR=0.75')
-      toast.success('Generated Newsvendor Quantile Forecast!')
+
+      const dynamicRisk = calculateExactStockoutRisk(baseP75, baseP50, baseP75, baseP90, baseP95, price, cost)
+
+      await dataStore.addPrediction({
+        restaurant_id: selectedRestId,
+        date: targetDate,
+        prep_recommendation_kg: baseP75,
+        p50_kg: baseP50,
+        p75_kg: baseP75,
+        p90_kg: baseP90,
+        p95_kg: baseP95,
+        expected_waste_kg: waste,
+        stockout_risk_pct: dynamicRisk,
+        expected_customers: custNum,
+        temp_c: Number(temp) || 24,
+        rain_mm: Number(rain) || 0,
+        is_holiday: isHoliday,
+        is_event: isEvent,
+        status: 'pending',
+        model_used: 'Quantile LightGBM + Newsvendor CR=0.75',
+        notes: `Newsvendor Quantile Forecast for ${selectedRest.name}`,
+      })
+
+      toast.success('Generated Newsvendor Quantile Forecast! (Saved & Synced)')
     } finally {
       setLoading(false)
     }
@@ -170,7 +254,7 @@ export default function RestaurantForecast() {
       p90_kg: p90,
       p95_kg: p95,
       expected_waste_kg: estWaste,
-      stockout_risk_pct: stockoutRisk,
+      stockout_risk_pct: exactStockoutRisk,
       expected_customers: Number(customers),
       temp_c: Number(temp),
       rain_mm: Number(rain),
@@ -178,9 +262,9 @@ export default function RestaurantForecast() {
       is_event: isEvent,
       status: 'pending',
       model_used: modelUsedName,
-      notes: `Predicted at ${timeStr} for ${selectedRest.name} | Projected Profit: $${projectedProfit.toLocaleString()} (${profitMargin}% margin)`,
+      notes: `Predicted at ${timeStr} for ${selectedRest.name} | Projected Profit: $${projectedProfit.toLocaleString()} (${profitMargin}% margin) | Stockout Risk: ${exactStockoutRisk.toFixed(1)}%`,
     })
-    toast.success(`Saved! ${prepKg} kg target added to ${selectedRest.name} for ${formatNiceDate(targetDate)}`)
+    toast.success(`Saved! ${prepKg} kg target added to ${selectedRest.name} for ${formatNiceDate(targetDate)} (Risk: ${exactStockoutRisk.toFixed(1)}%)`)
   }
 
   const timeseriesData = [
@@ -238,7 +322,10 @@ export default function RestaurantForecast() {
             </label>
             <select
               value={selectedRestId}
-              onChange={e => setSelectedRestId(e.target.value)}
+              onChange={e => {
+                setSelectedRestId(e.target.value)
+                dataStore.setActiveRestaurantId(e.target.value)
+              }}
               style={{
                 width: '100%',
                 padding: '9px 12px',
@@ -260,6 +347,11 @@ export default function RestaurantForecast() {
                 <option value="rest-43-uuid">Restaurant 43 (Thai Spice)</option>
               )}
             </select>
+            {adaptiveFeedbackCount > 0 && (
+              <div style={{ marginTop: 6, fontSize: 11, color: '#34d399', display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Sparkles size={12} /> Continuous Learning: {adaptiveFeedbackCount} shift feedbacks ingested
+              </div>
+            )}
           </div>
 
           <div style={{ marginBottom: 14 }}>
@@ -411,11 +503,29 @@ export default function RestaurantForecast() {
               <span style={{ fontSize: 11, color: '#64748b' }}>{modelUsedName}</span>
             </div>
 
-            <div style={{ fontSize: 38, fontWeight: 900, color: '#ffffff', marginBottom: 4 }}>
+            <div style={{ fontSize: 38, fontWeight: 900, color: '#ffffff', marginBottom: 6 }}>
               Prepare <span style={{ color: '#34d399' }}>{prepKg} kg</span>
             </div>
-            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 18 }}>
-              for {targetDate} • Expected Sold: <strong style={{ color: '#38bdf8' }}>{expectedSoldKg} kg</strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, fontSize: 13, color: '#94a3b8', marginBottom: 18 }}>
+              <span>for {formatNiceDate(targetDate)}</span>
+              <span style={{ color: '#475569' }}>•</span>
+              <span>Expected Sold: <strong style={{ color: '#38bdf8' }}>{expectedSoldKg} kg</strong></span>
+              <span style={{ color: '#475569' }}>•</span>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '3px 10px',
+                borderRadius: 8,
+                background: exactStockoutRisk <= 15 ? 'rgba(52, 211, 153, 0.18)' : exactStockoutRisk <= 25 ? 'rgba(56, 189, 248, 0.18)' : 'rgba(245, 158, 11, 0.18)',
+                border: `1px solid ${exactStockoutRisk <= 15 ? 'rgba(52, 211, 153, 0.35)' : exactStockoutRisk <= 25 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+                color: exactStockoutRisk <= 15 ? '#34d399' : exactStockoutRisk <= 25 ? '#38bdf8' : '#fbbf24',
+                fontWeight: 700,
+                fontSize: 12,
+              }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+                Stockout Risk: {exactStockoutRisk.toFixed(1)}% ({exactServiceLevel}% Fill Rate)
+              </span>
             </div>
 
             {/* ── ECONOMIC & PROFIT SUMMARY BOX ── */}
@@ -465,6 +575,58 @@ export default function RestaurantForecast() {
                 <CheckCircle2 size={15} />
                 <span>AI optimization saves +${profitUpliftDollars} in avoided food waste compared to naive overprep!</span>
               </div>
+
+              {/* Exact Stockout Risk & Newsvendor Service Level Breakdown */}
+              <div style={{
+                marginTop: 12,
+                padding: '10px 14px',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: 10,
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}>
+                <div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>Exact Stockout Risk</div>
+                  <div style={{
+                    fontSize: 16,
+                    fontWeight: 800,
+                    color: exactStockoutRisk <= 15 ? '#34d399' : exactStockoutRisk <= 25 ? '#38bdf8' : '#fbbf24',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}>
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />
+                    {exactStockoutRisk.toFixed(1)}% Risk
+                  </div>
+                  <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                    P(Demand &gt; {prepKg} kg)
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>Fill Rate (Service Level)</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#f8fafc' }}>
+                    {exactServiceLevel}%
+                  </div>
+                  <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                    Probability of zero shortage
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>Newsvendor Target ($CR$)</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#38bdf8' }}>
+                    {criticalRatioPct}%
+                  </div>
+                  <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                    ${price}/kg sold vs ${cost}/kg cost
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Demand Distribution Bar chart */}
@@ -478,7 +640,9 @@ export default function RestaurantForecast() {
                   <div style={{ flex: 1, height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
                     <div style={{ width: `${(p50 / p95) * 85}%`, height: '100%', background: '#3b82f6', borderRadius: 4 }} />
                   </div>
-                  <span style={{ width: 60, textAlign: 'right', fontWeight: 600 }}>{p50} kg</span>
+                  <span style={{ width: 140, textAlign: 'right', fontWeight: 600, color: '#cbd5e1' }}>
+                    {p50} kg <span style={{ color: '#64748b', fontSize: 11 }}>(50.0% Risk)</span>
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -486,7 +650,9 @@ export default function RestaurantForecast() {
                   <div style={{ flex: 1, height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
                     <div style={{ width: `${(p75 / p95) * 92}%`, height: '100%', background: '#10b981', borderRadius: 4 }} />
                   </div>
-                  <span style={{ width: 60, textAlign: 'right', fontWeight: 700, color: '#34d399' }}>{p75} kg ←</span>
+                  <span style={{ width: 140, textAlign: 'right', fontWeight: 700, color: '#34d399' }}>
+                    {p75} kg ← <span style={{ fontSize: 11, color: '#34d399' }}>({exactStockoutRisk.toFixed(1)}% Risk)</span>
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -494,7 +660,9 @@ export default function RestaurantForecast() {
                   <div style={{ flex: 1, height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
                     <div style={{ width: `${(p90 / p95) * 97}%`, height: '100%', background: '#60a5fa', borderRadius: 4 }} />
                   </div>
-                  <span style={{ width: 60, textAlign: 'right', fontWeight: 600 }}>{p90} kg</span>
+                  <span style={{ width: 140, textAlign: 'right', fontWeight: 600, color: '#cbd5e1' }}>
+                    {p90} kg <span style={{ color: '#64748b', fontSize: 11 }}>(10.0% Risk)</span>
+                  </span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -502,7 +670,9 @@ export default function RestaurantForecast() {
                   <div style={{ flex: 1, height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 4, overflow: 'hidden' }}>
                     <div style={{ width: '100%', height: '100%', background: '#a78bfa', borderRadius: 4 }} />
                   </div>
-                  <span style={{ width: 60, textAlign: 'right', fontWeight: 600 }}>{p95} kg</span>
+                  <span style={{ width: 140, textAlign: 'right', fontWeight: 600, color: '#cbd5e1' }}>
+                    {p95} kg <span style={{ color: '#64748b', fontSize: 11 }}>(5.0% Risk)</span>
+                  </span>
                 </div>
               </div>
             </div>

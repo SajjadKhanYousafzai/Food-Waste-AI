@@ -9,7 +9,7 @@ import toast from 'react-hot-toast'
 export default function RestaurantHistory() {
   const navigate = useNavigate()
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
-  const [selectedRestId, setSelectedRestId] = useState('rest-43-uuid')
+  const [selectedRestId, setSelectedRestId] = useState(dataStore.getActiveRestaurantId())
   const [predictions, setPredictions] = useState<Prediction[]>([])
   const [outcomes, setOutcomes] = useState<Outcome[]>([])
   const [dateRange, setDateRange] = useState('30d')
@@ -17,10 +17,11 @@ export default function RestaurantHistory() {
   const [search, setSearch] = useState('')
 
   const loadData = async () => {
+    const active = dataStore.getActiveRestaurantId()
     const [rests, predList, outcomeList] = await Promise.all([
       dataStore.getRestaurants(),
-      dataStore.getPredictions(selectedRestId),
-      dataStore.getOutcomes(selectedRestId),
+      dataStore.getPredictions(active),
+      dataStore.getOutcomes(active),
     ])
     setRestaurants(rests)
     setPredictions(predList)
@@ -29,7 +30,11 @@ export default function RestaurantHistory() {
 
   useEffect(() => {
     loadData()
-    const handleSync = () => loadData()
+    const handleSync = () => {
+      const active = dataStore.getActiveRestaurantId()
+      setSelectedRestId(active)
+      loadData()
+    }
     window.addEventListener('wastewatch_data_change', handleSync)
     return () => window.removeEventListener('wastewatch_data_change', handleSync)
   }, [selectedRestId])
@@ -155,7 +160,10 @@ export default function RestaurantHistory() {
             <Store size={14} style={{ color: '#34d399' }} />
             <select
               value={selectedRestId}
-              onChange={e => setSelectedRestId(e.target.value)}
+              onChange={e => {
+                setSelectedRestId(e.target.value)
+                dataStore.setActiveRestaurantId(e.target.value)
+              }}
               style={{ background: 'transparent', border: 'none', color: '#f8fafc', fontSize: 13, outline: 'none' }}
             >
               {restaurants.map(r => (

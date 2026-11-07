@@ -2,6 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
+  color-scheme: dark;
   /* Colors */
   --bg-primary: #040812;
   --bg-secondary: #080f1e;
@@ -63,6 +64,28 @@ body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+/* Ensure Native Browser Dropdown Menus render crisp Dark Theme on Windows/Chrome */
+select {
+  color-scheme: dark !important;
+  background-color: #0b1120 !important;
+  color: #f8fafc !important;
+}
+
+select option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+select option:checked {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+select option:hover {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
 }
 
 /* Scrollbar */
