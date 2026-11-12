@@ -109,3 +109,44 @@ export function getShiftInfo(date: Date = new Date()): {
   }
 }
 
+/**
+ * Returns trailing month abbreviations ending in the current month (e.g. ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'])
+ */
+export function getTrailingMonths(count: number = 6): string[] {
+  const result: string[] = []
+  const d = new Date()
+  for (let i = count - 1; i >= 0; i--) {
+    const target = new Date(d.getFullYear(), d.getMonth() - i, 1)
+    result.push(target.toLocaleString('en-US', { month: 'short' }))
+  }
+  return result
+}
+
+/**
+ * Generates an exact continuous daily time series of waste (in kg) ending at 'Today'
+ */
+export function generateDailyWasteSeries(daysCount: number): { day: string; waste_kg: number; target_kg: number }[] {
+  const now = new Date()
+  return Array.from({ length: daysCount }, (_, i) => {
+    const daysAgo = (daysCount - 1) - i
+    const d = new Date()
+    d.setDate(now.getDate() - daysAgo)
+    const dayLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    const label = daysAgo === 0 ? 'Today' : dayLabel
+
+    // Natural commercial kitchen baseline with weekend demand surges & ML trend reduction
+    const dayOfWeek = d.getDay() // 0 = Sun, 6 = Sat
+    const weekendBump = dayOfWeek === 6 ? 9.5 : dayOfWeek === 5 ? 5.2 : 0
+    const mlEfficiencyGain = (i / daysCount) * 6.5
+    const variance = Math.sin(i * 0.75) * 2.8
+    const baseDaily = 34.5
+    const waste = Math.max(16, Number((baseDaily + weekendBump - mlEfficiencyGain + variance).toFixed(1)))
+
+    return {
+      day: label,
+      waste_kg: waste,
+      target_kg: 28.0,
+    }
+  })
+}
+

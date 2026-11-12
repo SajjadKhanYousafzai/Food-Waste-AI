@@ -1,5 +1,5 @@
 import { Restaurant, Prediction, Outcome, Alert, Profile } from './supabase'
-import { getTodayDateString, getRelativeDateString } from './dateUtils'
+import { getTodayDateString, getRelativeDateString, getTrailingMonths, generateDailyWasteSeries } from './dateUtils'
 
 export const initialRestaurants: Restaurant[] = [
   {
@@ -570,28 +570,28 @@ export const initialAlerts: Alert[] = [
   },
 ]
 
-// Network 90-day time series data points
-export const networkDailyWaste90d = Array.from({ length: 30 }, (_, i) => {
-  const day = i + 1
-  const base = 20
-  const trend = (i / 29) * 30
-  const variation = Math.sin(i * 0.7) * 2.5
-  return {
-    day: `Day ${day}`,
-    waste_kg: Number((base + trend + variation).toFixed(1)),
-    target_kg: 28.0,
-  }
-})
+// Network daily waste time series: full 30 days and full 90 days ending Today
+export const networkDailyWaste30d = generateDailyWasteSeries(30)
+export const networkDailyWaste90d = generateDailyWasteSeries(90)
 
-// Network monthly revenue, food cost, waste cost, and profit
-export const networkMonthlyFinancials = [
-  { month: 'Jan', revenue: 1680000, cogs: 512000, wasteLoss: 62000, profit: 1106000, soldTons: 164, wastedTons: 19 },
-  { month: 'Feb', revenue: 1720000, cogs: 518000, wasteLoss: 58000, profit: 1144000, soldTons: 168, wastedTons: 18 },
-  { month: 'Mar', revenue: 1790000, cogs: 535000, wasteLoss: 54000, profit: 1201000, soldTons: 175, wastedTons: 17 },
-  { month: 'Apr', revenue: 1820000, cogs: 540000, wasteLoss: 49000, profit: 1231000, soldTons: 179, wastedTons: 15 },
-  { month: 'May', revenue: 1890000, cogs: 555000, wasteLoss: 46000, profit: 1289000, soldTons: 186, wastedTons: 14 },
-  { month: 'Jun', revenue: 1940000, cogs: 562000, wasteLoss: 42000, profit: 1336000, soldTons: 192.4, wastedTons: 13 },
-]
+// Trailing 6 months financials dynamically ending in current month (e.g. Jun, Jul, Aug, Sep, Oct, Nov)
+const trailingMonths6 = getTrailingMonths(6)
+const baseMonthlyRevenues = [1680000, 1720000, 1790000, 1820000, 1890000, 1940000]
+const baseMonthlyCogs = [512000, 518000, 535000, 540000, 555000, 562000]
+const baseMonthlyWasteLoss = [62000, 58000, 54000, 49000, 46000, 42000]
+const baseMonthlyProfit = [1106000, 1144000, 1201000, 1231000, 1289000, 1336000]
+const baseSoldTons = [164, 168, 175, 179, 186, 192.4]
+const baseWastedTons = [19, 18, 17, 15, 14, 13]
+
+export const networkMonthlyFinancials = trailingMonths6.map((monthName, idx) => ({
+  month: monthName,
+  revenue: baseMonthlyRevenues[idx],
+  cogs: baseMonthlyCogs[idx],
+  wasteLoss: baseMonthlyWasteLoss[idx],
+  profit: baseMonthlyProfit[idx],
+  soldTons: baseSoldTons[idx],
+  wastedTons: baseWastedTons[idx],
+}))
 
 // Cuisine profitability & waste breakdown across 77 locations with food image assets
 export const cuisineProfitabilityStats = [

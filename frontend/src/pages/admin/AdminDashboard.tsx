@@ -31,6 +31,7 @@ import {
   Cell,
 } from 'recharts'
 import {
+  networkDailyWaste30d,
   networkDailyWaste90d,
   weekdayWasteStats,
   networkMonthlyFinancials,
@@ -122,7 +123,8 @@ export default function AdminDashboard() {
   }, [dynamicNetworkTotals])
 
   const liveDailyWasteData = useMemo(() => {
-    const raw = period === '30d' ? networkDailyWaste90d.slice(-15) : networkDailyWaste90d
+    // Exactly 30 days for 30d, and full 90 days for 90d
+    const raw = period === '30d' ? networkDailyWaste30d : networkDailyWaste90d
     const todayShiftWasteKg = Math.round(dynamicNetworkTotals.deltaPrepKg - dynamicNetworkTotals.deltaSoldKg)
     if (todayShiftWasteKg > 0) {
       return raw.map((item, idx) => {
@@ -955,7 +957,7 @@ export default function AdminDashboard() {
 
           <div style={{ height: 210, width: '100%', minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={periodConfig.dailyWasteData}>
+              <AreaChart data={periodConfig.dailyWasteData} margin={{ top: 10, right: 30, left: -10, bottom: 0 }}>
                 <defs>
                   <linearGradient id="blueWasteGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
@@ -963,13 +965,21 @@ export default function AdminDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={6} />
-                <YAxis stroke="#64748b" fontSize={11} domain={[0, 60]} />
+                <XAxis dataKey="day" stroke="#64748b" fontSize={11} interval={period === '30d' ? 5 : 14} tickLine={false} />
+                <YAxis stroke="#64748b" fontSize={11} domain={[0, 'auto']} />
                 <Tooltip
                   contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
                   formatter={(val: any) => [`${val} kg`, 'Avg Waste']}
                 />
-                <Area type="monotone" dataKey="waste_kg" stroke="#38bdf8" strokeWidth={2.5} fillOpacity={1} fill="url(#blueWasteGrad)" dot={{ r: 3, fill: '#38bdf8' }} />
+                <Area
+                  type="monotone"
+                  dataKey="waste_kg"
+                  stroke="#38bdf8"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#blueWasteGrad)"
+                  dot={period === '30d' ? { r: 2.5, fill: '#38bdf8' } : false}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
