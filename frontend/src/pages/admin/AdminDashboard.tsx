@@ -71,74 +71,199 @@ export default function AdminDashboard() {
     return () => window.removeEventListener('wastewatch_data_change', handleSync)
   }, [])
 
-  // Period-reactive configurations
-  const periodConfig = {
-    '30d': {
-      label: 'Last 30 days',
-      periodSubtitle: '(30 days)',
-      revenue: '$645,000',
-      revenuePeriodType: 'Monthly',
-      revenueDelta: '+4.2% MoM',
-      soldTons: '64.1 tons',
-      soldConversionRate: '94.2%',
-      wasteDollarLoss: '$14,000',
-      wasteSavings: '−$5,200 reduced by ML',
-      grossProfit: '$445,000',
-      profitMargin: '69.0%',
-      profitDelta: '+$58,000 added to EBITDA',
-      co2eAvoided: '253.2 t',
-      costSaved: '$109,400',
-      financialData: networkMonthlyFinancials.slice(3, 6),
-      dailyWasteData: networkDailyWaste90d.slice(-15),
-      donutSoldPct: 94.2,
-      donutWastePct: 5.8,
-    },
-    '90d': {
-      label: 'Last 90 days',
-      periodSubtitle: '(Quarterly)',
-      revenue: '$1,940,000',
-      revenuePeriodType: 'Quarterly',
-      revenueDelta: '+8.4% vs prev quarter',
-      soldTons: '192.4 tons',
-      soldConversionRate: '93.7%',
-      wasteDollarLoss: '$42,000',
-      wasteSavings: '−$14,600 reduced by ML',
-      grossProfit: '$1,336,000',
-      profitMargin: '68.9%',
-      profitDelta: '+$182,300 added to EBITDA',
-      co2eAvoided: '759.6 t',
-      costSaved: '$328,400',
-      financialData: networkMonthlyFinancials,
-      dailyWasteData: networkDailyWaste90d,
-      donutSoldPct: 93.7,
-      donutWastePct: 6.3,
-    },
-    '1y': {
-      label: 'Last 12 months',
-      periodSubtitle: '(Annual)',
-      revenue: '$7,760,000',
-      revenuePeriodType: 'Annual',
-      revenueDelta: '+24.6% YoY growth',
-      soldTons: '769.6 tons',
-      soldConversionRate: '92.9%',
-      wasteDollarLoss: '$168,000',
-      wasteSavings: '−$62,400 annual ML impact',
-      grossProfit: '$5,344,000',
-      profitMargin: '68.8%',
-      profitDelta: '+$748,000 added to EBITDA',
-      co2eAvoided: '3,038.4 t',
-      costSaved: '$1,313,600',
-      financialData: [
-        { month: 'Q1', revenue: 1820000, profit: 1240000, cogs: 520000, wasteLoss: 41000, soldTons: 178, wastedTons: 13.2 },
-        { month: 'Q2', revenue: 1910000, profit: 1310000, cogs: 540000, wasteLoss: 39500, soldTons: 188, wastedTons: 12.8 },
-        { month: 'Q3', revenue: 1990000, profit: 1370000, cogs: 565000, wasteLoss: 38200, soldTons: 196, wastedTons: 12.1 },
-        { month: 'Q4', revenue: 2040000, profit: 1424000, cogs: 575000, wasteLoss: 37100, soldTons: 207, wastedTons: 11.7 },
-      ],
-      dailyWasteData: networkDailyWaste90d,
-      donutSoldPct: 92.9,
-      donutWastePct: 7.1,
-    },
-  }[period]
+  // Dynamically calculate live network additions from all recorded shifts and prep telemetry
+  const dynamicNetworkTotals = useMemo(() => {
+    const initPrepSum = initialRestaurants.reduce((s, r) => s + (Number(r.monthly_prep_kg) || 0), 0)
+    const initSoldSum = initialRestaurants.reduce((s, r) => s + (Number(r.monthly_sold_kg) || 0), 0)
+    const initRevSum = initialRestaurants.reduce((s, r) => s + (Number(r.monthly_revenue) || 0), 0)
+    const initWasteLossSum = initialRestaurants.reduce((s, r) => s + (Number(r.waste_loss) || 0), 0)
+    const initProfitSum = initialRestaurants.reduce((s, r) => s + (Number(r.gross_profit) || 0), 0)
+
+    const currPrepSum = restaurants.reduce((s, r) => s + (Number(r.monthly_prep_kg) || 0), 0)
+    const currSoldSum = restaurants.reduce((s, r) => s + (Number(r.monthly_sold_kg) || 0), 0)
+    const currRevSum = restaurants.reduce((s, r) => s + (Number(r.monthly_revenue) || 0), 0)
+    const currWasteLossSum = restaurants.reduce((s, r) => s + (Number(r.waste_loss) || 0), 0)
+    const currProfitSum = restaurants.reduce((s, r) => s + (Number(r.gross_profit) || 0), 0)
+
+    const deltaPrepKg = Math.max(0, currPrepSum - initPrepSum)
+    const deltaSoldKg = Math.max(0, currSoldSum - initSoldSum)
+    const deltaRev = Math.max(0, currRevSum - initRevSum)
+    const deltaWasteLoss = Math.max(0, currWasteLossSum - initWasteLossSum)
+    const deltaProfit = Math.max(0, currProfitSum - initProfitSum)
+
+    return {
+      deltaPrepKg,
+      deltaSoldKg,
+      deltaRev,
+      deltaWasteLoss,
+      deltaProfit,
+    }
+  }, [restaurants])
+
+  const liveFinancials = useMemo(() => {
+    return networkMonthlyFinancials.map((m, idx) => {
+      if (idx === networkMonthlyFinancials.length - 1) {
+        const rev = m.revenue + dynamicNetworkTotals.deltaRev
+        const profit = m.profit + dynamicNetworkTotals.deltaProfit
+        const prepDelta = dynamicNetworkTotals.deltaPrepKg
+        const cogs = m.cogs + Math.round(prepDelta * 3.4)
+        return {
+          ...m,
+          revenue: rev,
+          cogs: cogs,
+          profit: profit,
+          wasteLoss: m.wasteLoss + dynamicNetworkTotals.deltaWasteLoss,
+          soldTons: Number((m.soldTons + dynamicNetworkTotals.deltaSoldKg / 1000).toFixed(1)),
+          wastedTons: Number((m.wastedTons + (dynamicNetworkTotals.deltaPrepKg - dynamicNetworkTotals.deltaSoldKg) / 1000).toFixed(1)),
+        }
+      }
+      return m
+    })
+  }, [dynamicNetworkTotals])
+
+  const liveDailyWasteData = useMemo(() => {
+    const raw = period === '30d' ? networkDailyWaste90d.slice(-15) : networkDailyWaste90d
+    const todayShiftWasteKg = Math.round(dynamicNetworkTotals.deltaPrepKg - dynamicNetworkTotals.deltaSoldKg)
+    if (todayShiftWasteKg > 0) {
+      return raw.map((item, idx) => {
+        if (idx === raw.length - 1) {
+          return {
+            ...item,
+            waste_kg: Number((item.waste_kg + todayShiftWasteKg / 77).toFixed(1)),
+          }
+        }
+        return item
+      })
+    }
+    return raw
+  }, [period, dynamicNetworkTotals])
+
+  const liveWeekdayWasteStats = useMemo(() => {
+    const todayDayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()]
+    const todayShiftWasteKg = Math.round(dynamicNetworkTotals.deltaPrepKg - dynamicNetworkTotals.deltaSoldKg)
+    if (todayShiftWasteKg > 0) {
+      return weekdayWasteStats.map(w => {
+        if (w.day === todayDayName) {
+          return {
+            ...w,
+            waste_kg: Number((w.waste_kg + todayShiftWasteKg / 77).toFixed(1)),
+          }
+        }
+        return w
+      })
+    }
+    return weekdayWasteStats
+  }, [dynamicNetworkTotals])
+
+  // Period-reactive configurations that dynamically update when restaurants prepare/sell more food
+  const periodConfig = useMemo(() => {
+    // 30 Days Dynamic Calculations
+    const rev30 = 645000 + dynamicNetworkTotals.deltaRev
+    const soldKg30 = 64100 + dynamicNetworkTotals.deltaSoldKg
+    const prepKg30 = 68050 + dynamicNetworkTotals.deltaPrepKg
+    const soldTons30 = (soldKg30 / 1000).toFixed(1)
+    const convRate30 = prepKg30 > 0 ? ((soldKg30 / prepKg30) * 100).toFixed(1) : '94.2'
+    const wasteDollar30 = 14000 + dynamicNetworkTotals.deltaWasteLoss
+    const profit30 = 445000 + dynamicNetworkTotals.deltaProfit
+    const margin30 = rev30 > 0 ? ((profit30 / rev30) * 100).toFixed(1) : '69.0'
+
+    // 90 Days Dynamic Calculations
+    const rev90 = 1940000 + dynamicNetworkTotals.deltaRev
+    const soldKg90 = 192400 + dynamicNetworkTotals.deltaSoldKg
+    const prepKg90 = 205300 + dynamicNetworkTotals.deltaPrepKg
+    const soldTons90 = (soldKg90 / 1000).toFixed(1)
+    const convRate90 = prepKg90 > 0 ? ((soldKg90 / prepKg90) * 100).toFixed(1) : '93.7'
+    const wasteDollar90 = 42000 + dynamicNetworkTotals.deltaWasteLoss
+    const profit90 = 1336000 + dynamicNetworkTotals.deltaProfit
+    const margin90 = rev90 > 0 ? ((profit90 / rev90) * 100).toFixed(1) : '68.9'
+
+    // 1 Year Dynamic Calculations
+    const rev1y = 7760000 + dynamicNetworkTotals.deltaRev
+    const soldKg1y = 769600 + dynamicNetworkTotals.deltaSoldKg
+    const prepKg1y = 828400 + dynamicNetworkTotals.deltaPrepKg
+    const soldTons1y = (soldKg1y / 1000).toFixed(1)
+    const convRate1y = prepKg1y > 0 ? ((soldKg1y / prepKg1y) * 100).toFixed(1) : '92.9'
+    const wasteDollar1y = 168000 + dynamicNetworkTotals.deltaWasteLoss
+    const profit1y = 5344000 + dynamicNetworkTotals.deltaProfit
+    const margin1y = rev1y > 0 ? ((profit1y / rev1y) * 100).toFixed(1) : '68.8'
+
+    const configs = {
+      '30d': {
+        label: 'Last 30 days',
+        periodSubtitle: '(30 days)',
+        revenue: `$${rev30.toLocaleString()}`,
+        revenuePeriodType: 'Monthly',
+        revenueDelta: '+4.2% MoM',
+        soldTons: `${soldTons30} tons`,
+        soldConversionRate: `${convRate30}%`,
+        wasteDollarLoss: `$${wasteDollar30.toLocaleString()}`,
+        wasteSavings: '−$5,200 reduced by ML',
+        grossProfit: `$${profit30.toLocaleString()}`,
+        profitMargin: `${margin30}%`,
+        profitDelta: '+$58,000 added to EBITDA',
+        co2eAvoided: `${(Number(soldTons30) * 3.95).toFixed(1)} t`,
+        costSaved: '$109,400',
+        financialData: liveFinancials.slice(3, 6),
+        dailyWasteData: liveDailyWasteData,
+        donutSoldPct: Number(convRate30),
+        donutWastePct: Number((100 - Number(convRate30)).toFixed(1)),
+      },
+      '90d': {
+        label: 'Last 90 days',
+        periodSubtitle: '(Quarterly)',
+        revenue: `$${rev90.toLocaleString()}`,
+        revenuePeriodType: 'Quarterly',
+        revenueDelta: '+8.4% vs prev quarter',
+        soldTons: `${soldTons90} tons`,
+        soldConversionRate: `${convRate90}%`,
+        wasteDollarLoss: `$${wasteDollar90.toLocaleString()}`,
+        wasteSavings: '−$14,600 reduced by ML',
+        grossProfit: `$${profit90.toLocaleString()}`,
+        profitMargin: `${margin90}%`,
+        profitDelta: '+$182,300 added to EBITDA',
+        co2eAvoided: `${(Number(soldTons90) * 3.95).toFixed(1)} t`,
+        costSaved: '$328,400',
+        financialData: liveFinancials,
+        dailyWasteData: liveDailyWasteData,
+        donutSoldPct: Number(convRate90),
+        donutWastePct: Number((100 - Number(convRate90)).toFixed(1)),
+      },
+      '1y': {
+        label: 'Last 12 months',
+        periodSubtitle: '(Annual)',
+        revenue: `$${rev1y.toLocaleString()}`,
+        revenuePeriodType: 'Annual',
+        revenueDelta: '+24.6% YoY growth',
+        soldTons: `${soldTons1y} tons`,
+        soldConversionRate: `${convRate1y}%`,
+        wasteDollarLoss: `$${wasteDollar1y.toLocaleString()}`,
+        wasteSavings: '−$62,400 annual ML impact',
+        grossProfit: `$${profit1y.toLocaleString()}`,
+        profitMargin: `${margin1y}%`,
+        profitDelta: '+$748,000 added to EBITDA',
+        co2eAvoided: `${(Number(soldTons1y) * 3.95).toFixed(1)} t`,
+        costSaved: '$1,313,600',
+        financialData: [
+          { month: 'Q1', revenue: 1820000, profit: 1240000, cogs: 520000, wasteLoss: 41000, soldTons: 178, wastedTons: 13.2 },
+          { month: 'Q2', revenue: 1910000, profit: 1310000, cogs: 540000, wasteLoss: 39500, soldTons: 188, wastedTons: 12.8 },
+          { month: 'Q3', revenue: 1990000, profit: 1370000, cogs: 565000, wasteLoss: 38200, soldTons: 196, wastedTons: 12.1 },
+          {
+            month: 'Q4',
+            revenue: 2040000 + dynamicNetworkTotals.deltaRev,
+            profit: 1424000 + dynamicNetworkTotals.deltaProfit,
+            cogs: 575000 + Math.round(dynamicNetworkTotals.deltaPrepKg * 3.4),
+            wasteLoss: 37100 + dynamicNetworkTotals.deltaWasteLoss,
+            soldTons: Number((207 + dynamicNetworkTotals.deltaSoldKg / 1000).toFixed(1)),
+            wastedTons: Number((11.7 + (dynamicNetworkTotals.deltaPrepKg - dynamicNetworkTotals.deltaSoldKg) / 1000).toFixed(1)),
+          },
+        ],
+        dailyWasteData: liveDailyWasteData,
+        donutSoldPct: Number(convRate1y),
+        donutWastePct: Number((100 - Number(convRate1y)).toFixed(1)),
+      },
+    }
+    return configs[period]
+  }, [period, dynamicNetworkTotals, liveFinancials, liveDailyWasteData])
 
   const selectedRestaurant = restaurants.find(r => r.id === selectedRestId) || restaurants[0]
 
@@ -718,7 +843,7 @@ export default function AdminDashboard() {
                 <BarChart data={periodConfig.financialData}>
                   <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
                   <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={10} domain={[0, 220]} tickFormatter={(val) => `${val} t`} />
+                  <YAxis stroke="#64748b" fontSize={10} domain={[0, 'auto']} tickFormatter={(val) => `${val} t`} />
                   <Tooltip
                     contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
                     formatter={(val: any) => [`${val} tons`, '']}
@@ -863,16 +988,16 @@ export default function AdminDashboard() {
 
           <div style={{ height: 210, width: '100%', minWidth: 0 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weekdayWasteStats}>
+              <BarChart data={liveWeekdayWasteStats}>
                 <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
                 <XAxis dataKey="day" stroke="#64748b" fontSize={11} />
-                <YAxis stroke="#64748b" fontSize={11} domain={[0, 50]} />
+                <YAxis stroke="#64748b" fontSize={11} domain={[0, 'auto']} />
                 <Tooltip
                   contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
                   formatter={(val: any) => [`${val} kg`, 'Waste']}
                 />
                 <Bar dataKey="waste_kg" radius={[4, 4, 0, 0]}>
-                  {weekdayWasteStats.map((entry, index) => (
+                  {liveWeekdayWasteStats.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.day === 'Sat' ? '#ef4444' : '#38bdf8'} />
                   ))}
                 </Bar>
