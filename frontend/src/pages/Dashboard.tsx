@@ -101,18 +101,18 @@ export default function Dashboard() {
     queryFn: () => mlApi.getMetrics(),
   })
 
-  const restCount  = restaurants?.length ?? 0
-  const invCount   = inventory?.length ?? 0
-  const predCount  = predictions?.length ?? 0
+  const restCount = restaurants?.length ?? 0
+  const invCount = inventory?.length ?? 0
+  const predCount = predictions?.length ?? 0
   const ordersList = orders ?? []
   const rawMetrics: any = (metrics as any)?.data ?? metrics
   const metricsList: any[] = Array.isArray(rawMetrics)
     ? rawMetrics
     : (Array.isArray(rawMetrics?.results) ? rawMetrics.results : [])
 
-  const totalWaste    = ordersList.reduce((s: any, o: any) => s + (o.food_waste_kg ?? 0), 0)
-  const avgWaste      = ordersList.length ? (totalWaste / ordersList.length).toFixed(2) : '0'
-  const apiUp         = !!apiHealth?.data
+  const totalWaste = ordersList.reduce((s: any, o: any) => s + (o.food_waste_kg ?? 0), 0)
+  const avgWaste = ordersList.length ? (totalWaste / ordersList.length).toFixed(2) : '0'
+  const apiUp = !!apiHealth?.data
 
   // Chart data: last 10 orders food waste trend with distinct points and branch info
   const recentOrders = ordersList.slice(0, 10).reverse()
@@ -126,7 +126,7 @@ export default function Dashboard() {
     if (o.date) {
       const parts = o.date.split('-')
       if (parts.length === 3) {
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
         const m = parseInt(parts[1], 10) - 1
         dateOnly = `${months[m] || parts[1]} ${parts[2]}`
         displayDate = `${dateOnly}, ${parts[0]}`
@@ -214,33 +214,33 @@ export default function Dashboard() {
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={wasteChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(99,102,241,0.12)" />
-                <XAxis 
-                  dataKey="shortLabel" 
-                  stroke="#475569" 
-                  tick={{ fontSize: 11, fill: '#94a3b8' }} 
+                <XAxis
+                  dataKey="shortLabel"
+                  stroke="#475569"
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
                 />
                 <YAxis stroke="#475569" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-                <Tooltip 
-                  cursor={{ stroke: 'rgba(255, 255, 255, 0.25)', strokeWidth: 1.5 }} 
-                  content={<CustomWasteTooltip />} 
+                <Tooltip
+                  cursor={{ stroke: 'rgba(255, 255, 255, 0.25)', strokeWidth: 1.5 }}
+                  content={<CustomWasteTooltip />}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="sold" 
-                  stroke="#22d3ee" 
-                  strokeWidth={2.5} 
-                  dot={{ fill: '#22d3ee', r: 3.5 }} 
-                  activeDot={{ fill: '#22d3ee', stroke: '#fff', strokeWidth: 2, r: 6 }} 
-                  name="Sold (kg)" 
+                <Line
+                  type="monotone"
+                  dataKey="sold"
+                  stroke="#22d3ee"
+                  strokeWidth={2.5}
+                  dot={{ fill: '#22d3ee', r: 3.5 }}
+                  activeDot={{ fill: '#22d3ee', stroke: '#fff', strokeWidth: 2, r: 6 }}
+                  name="Sold (kg)"
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="waste" 
-                  stroke="#a78bfa" 
-                  strokeWidth={2.5} 
-                  dot={{ fill: '#a78bfa', r: 3.5 }} 
-                  activeDot={{ fill: '#a78bfa', stroke: '#fff', strokeWidth: 2, r: 6 }} 
-                  name="Waste (kg)" 
+                <Line
+                  type="monotone"
+                  dataKey="waste"
+                  stroke="#a78bfa"
+                  strokeWidth={2.5}
+                  dot={{ fill: '#a78bfa', r: 3.5 }}
+                  activeDot={{ fill: '#a78bfa', stroke: '#fff', strokeWidth: 2, r: 6 }}
+                  name="Waste (kg)"
                 />
               </LineChart>
             </ResponsiveContainer>
