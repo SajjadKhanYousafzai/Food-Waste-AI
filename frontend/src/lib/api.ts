@@ -5,6 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 export const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
 })
 
 export interface PredictRequest {
@@ -67,7 +68,7 @@ export interface ModelMetrics {
 
 export const mlApi = {
   predict: (data: PredictRequest) => api.post<PredictResponse>('/predict', data),
-  getMetrics: () => api.get<ModelMetrics[]>('/metrics'),
+  getMetrics: () => api.get<any>('/metrics').then(res => (res.data?.results || res.data) as ModelMetrics[]),
   getModels: () => api.get('/models'),
   health: () => api.get('/health'),
   submitFeedback: (data: FeedbackRequest) => api.post<{ status: string; message: string; updated_adaptive_bias: number }>('/outcomes/feedback', data),

@@ -272,9 +272,9 @@ export default function RestaurantHistory() {
                 </td>
               </tr>
             ) : (
-              filtered.map(p => (
+              filtered.map((p, idx) => (
                 <tr
-                  key={p.id}
+                  key={`${p.id}_${idx}`}
                   style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)', transition: 'background 0.15s' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}

@@ -36,7 +36,7 @@ export default function Analytics() {
   })
 
   const orderList = orders ?? []
-  const rawMetrics: any = metrics?.data
+  const rawMetrics: any = (metrics as any)?.data ?? metrics
   const metricList: any[] = Array.isArray(rawMetrics)
     ? rawMetrics
     : (Array.isArray(rawMetrics?.results) ? rawMetrics.results : [])

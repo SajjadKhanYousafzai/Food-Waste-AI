@@ -256,12 +256,12 @@ export default function AdminPredictions() {
                 </td>
               </tr>
             ) : (
-              pagedPredictions.map(p => {
-                const prep = Number(p.prep_recommendation_kg) || 107
-                const p50 = Number(p.p50_kg) || 79
-                const p90 = Number(p.p90_kg) || 88
-                const p95 = Number(p.p95_kg) || 90
-                const waste = Number(p.expected_waste_kg) || 28
+              pagedPredictions.map((p, idx) => {
+                const prep = Number(p.prep_recommendation_kg) || 412
+                const p50 = Number(p.p50_kg) || 395
+                const p90 = Number(p.p90_kg) || 438
+                const p95 = Number(p.p95_kg) || 452
+                const waste = Number(p.expected_waste_kg) || 17
                 const exactRisk = p.stockout_risk_pct !== undefined && Number(p.stockout_risk_pct) > 0
                   ? Number(p.stockout_risk_pct)
                   : calculateExactStockoutRisk(prep, p50, prep, p90, p95)
@@ -269,7 +269,7 @@ export default function AdminPredictions() {
 
                 return (
                   <tr
-                    key={p.id}
+                    key={`${p.id}_${idx}`}
                     style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: 'background 0.15s' }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}

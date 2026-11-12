@@ -16,23 +16,50 @@ const STORAGE_KEYS = {
   profiles: 'ww_data_profiles_v4',
 }
 
+const RESTAURANT_ID_TO_UUID: Record<string, string> = {
+  'rest-43-uuid': '10000000-0000-0000-0000-000000000043',
+  '43': '10000000-0000-0000-0000-000000000043',
+  'rest-10-uuid': '10000000-0000-0000-0000-000000000001',
+  '10': '10000000-0000-0000-0000-000000000001',
+  'rest-11-uuid': '10000000-0000-0000-0000-000000000002',
+  '11': '10000000-0000-0000-0000-000000000002',
+  'rest-13-uuid': '10000000-0000-0000-0000-000000000003',
+  '13': '10000000-0000-0000-0000-000000000003',
+  'rest-137-uuid': '10000000-0000-0000-0000-000000000137',
+  '137': '10000000-0000-0000-0000-000000000137',
+  'rest-52-uuid': '10000000-0000-0000-0000-000000000052',
+  '52': '10000000-0000-0000-0000-000000000052',
+  'rest-64-uuid': '10000000-0000-0000-0000-000000000064',
+  '64': '10000000-0000-0000-0000-000000000064',
+  'rest-110-uuid': '10000000-0000-0000-0000-000000000110',
+  '110': '10000000-0000-0000-0000-000000000110',
+  'rest-24-uuid': '10000000-0000-0000-0000-000000000008',
+  '24': '10000000-0000-0000-0000-000000000008',
+}
+
+const UUID_TO_RESTAURANT_ID: Record<string, string> = {
+  '10000000-0000-0000-0000-000000000043': 'rest-43-uuid',
+  '10000000-0000-0000-0000-000000000001': 'rest-10-uuid',
+  '10000000-0000-0000-0000-000000000002': 'rest-11-uuid',
+  '10000000-0000-0000-0000-000000000003': 'rest-13-uuid',
+  '10000000-0000-0000-0000-000000000137': 'rest-137-uuid',
+  '10000000-0000-0000-0000-000000000052': 'rest-52-uuid',
+  '10000000-0000-0000-0000-000000000064': 'rest-64-uuid',
+  '10000000-0000-0000-0000-000000000110': 'rest-110-uuid',
+  '10000000-0000-0000-0000-000000000008': 'rest-24-uuid',
+}
+
 function toSupabaseRestaurantId(id: string): string {
-  if (id === 'rest-43-uuid' || id.includes('43')) return '10000000-0000-0000-0000-000000000043'
-  if (id === 'rest-10-uuid' || id.includes('10')) return '10000000-0000-0000-0000-000000000001'
-  if (id === 'rest-11-uuid' || id.includes('11')) return '10000000-0000-0000-0000-000000000002'
-  if (id === 'rest-13-uuid' || id.includes('13')) return '10000000-0000-0000-0000-000000000003'
-  if (id === 'rest-24-uuid' || id.includes('24')) return '10000000-0000-0000-0000-000000000008'
+  if (RESTAURANT_ID_TO_UUID[id]) return RESTAURANT_ID_TO_UUID[id]
+  const digits = id.replace(/\D/g, '')
+  if (digits && RESTAURANT_ID_TO_UUID[digits]) return RESTAURANT_ID_TO_UUID[digits]
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return id
   return '10000000-0000-0000-0000-000000000043'
 }
 
 function fromSupabaseRestaurantId(uuid?: string): string {
   if (!uuid) return 'rest-43-uuid'
-  if (uuid === '10000000-0000-0000-0000-000000000043') return 'rest-43-uuid'
-  if (uuid === '10000000-0000-0000-0000-000000000001') return 'rest-10-uuid'
-  if (uuid === '10000000-0000-0000-0000-000000000002') return 'rest-11-uuid'
-  if (uuid === '10000000-0000-0000-0000-000000000003') return 'rest-13-uuid'
-  if (uuid === '10000000-0000-0000-0000-000000000008') return 'rest-24-uuid'
+  if (UUID_TO_RESTAURANT_ID[uuid]) return UUID_TO_RESTAURANT_ID[uuid]
   return uuid
 }
 
@@ -54,18 +81,25 @@ function sanitizePrediction(item: any, fallbackIndex = 0): Prediction {
     createdAt = d.toISOString()
   }
 
-  const waste = Math.max(12, Number(item.expected_waste_kg || item.predicted_waste_kg) || 28)
+  const waste = Math.max(1, Number(item.expected_waste_kg || item.predicted_waste_kg) || 20)
   let prep = Number(item.prep_recommendation_kg || input.prep_recommendation_kg || item.p75_kg)
   if (!prep || isNaN(prep) || prep <= 0) {
-    prep = restId === 'rest-43-uuid' ? 107 : Math.round(waste * 4.2 + 120)
+    prep = Math.round(waste * 4.2 + 120)
   }
   let p50 = Number(item.p50_kg || input.p50_kg)
   if (!p50 || isNaN(p50) || p50 <= 0) {
-    p50 = restId === 'rest-43-uuid' ? 79 : Math.max(30, Math.round(prep - waste))
+    p50 = Math.max(10, Math.round(prep - waste))
   }
-  let p75 = Number(item.p75_kg || input.p75_kg) || prep
-  let p90 = Number(item.p90_kg || input.p90_kg) || (restId === 'rest-43-uuid' ? 88 : Math.round(p50 * 1.11))
-  let p95 = Number(item.p95_kg || input.p95_kg) || (restId === 'rest-43-uuid' ? 90 : Math.round(p50 * 1.14))
+  let p75 = Number(item.p75_kg || input.p75_kg) || Math.max(p50, prep)
+  // Ensure strict mathematical quantile monotonicity: p50 <= p75 <= p90 <= p95
+  let p90 = Number(item.p90_kg || input.p90_kg)
+  if (!p90 || isNaN(p90) || p90 < p75) {
+    p90 = Math.round(p75 * 1.06)
+  }
+  let p95 = Number(item.p95_kg || input.p95_kg)
+  if (!p95 || isNaN(p95) || p95 < p90) {
+    p95 = Math.round(p90 * 1.04)
+  }
   let risk = Number(item.stockout_risk_pct || input.stockout_risk_pct)
   if (!risk || isNaN(risk) || risk <= 0) {
     risk = 25.0
@@ -235,7 +269,7 @@ export const dataStore = {
     setStored(STORAGE_KEYS.predictions, all)
 
     if (restaurantId) {
-      all = all.filter(p => p.restaurant_id === restaurantId || p.restaurant_id === 'rest-43-uuid')
+      all = all.filter(p => p.restaurant_id === restaurantId)
     }
 
     return all
@@ -358,8 +392,14 @@ export const dataStore = {
       const shiftPrep = Number(outcome.actual_prep_kg) || 0
       const shiftSold = Number(outcome.actual_sold_kg) || 0
       const shiftWaste = Number(outcome.computed_waste_kg) || 0
-      const sellingPrice = 11.20
-      const costPerKg = 3.40
+
+      // Dynamic unit economics based on restaurant's cuisine profile (with fallbacks)
+      const sellingPrice = (targetRest.monthly_sold_kg && targetRest.monthly_revenue)
+        ? Math.round((targetRest.monthly_revenue / targetRest.monthly_sold_kg) * 100) / 100
+        : 11.20
+      const costPerKg = (targetRest.monthly_prep_kg && targetRest.food_cost)
+        ? Math.round((targetRest.food_cost / targetRest.monthly_prep_kg) * 100) / 100
+        : 3.40
 
       // Maintain commercial monthly scale with incremental shift telemetry
       const initRef = initialRestaurants.find(i => i.id === targetRest.id || i.code === targetRest.code)
@@ -511,6 +551,14 @@ export const dataStore = {
   async deleteOrder(_id: string): Promise<void> {},
 
   resetToDefault(): void {
-    localStorage.clear()
+    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k))
+    // Also remove any ww_ prefixed keys
+    const keysToRemove: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key && key.startsWith('ww_')) keysToRemove.push(key)
+    }
+    keysToRemove.forEach(k => localStorage.removeItem(k))
+    notifyChange()
   },
 }

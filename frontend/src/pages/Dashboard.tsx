@@ -105,7 +105,7 @@ export default function Dashboard() {
   const invCount   = inventory?.length ?? 0
   const predCount  = predictions?.length ?? 0
   const ordersList = orders ?? []
-  const rawMetrics: any = metrics?.data
+  const rawMetrics: any = (metrics as any)?.data ?? metrics
   const metricsList: any[] = Array.isArray(rawMetrics)
     ? rawMetrics
     : (Array.isArray(rawMetrics?.results) ? rawMetrics.results : [])
