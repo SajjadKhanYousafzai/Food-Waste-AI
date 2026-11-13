@@ -25,18 +25,38 @@ CREATE TABLE IF NOT EXISTS restaurants (
   city_code       INT DEFAULT 654,
   region          TEXT DEFAULT 'Region 56',
   region_code     INT DEFAULT 56,
-  center_type     TEXT DEFAULT 'TYPE_C'
-                  CHECK (center_type IN ('TYPE_A', 'TYPE_B', 'TYPE_C')),
+  center_type     TEXT DEFAULT 'TYPE_C',
   cuisine         TEXT DEFAULT 'Thai',                        -- Thai, Italian, Indian, Burgers…
   op_area         FLOAT DEFAULT 2.7,                          -- operational area (100s m²)
-  status          TEXT DEFAULT 'active'
-                  CHECK (status IN ('active', 'inactive')),
+  status          TEXT DEFAULT 'active',
   avg_waste_kg    FLOAT DEFAULT 33.56,                        -- rolling avg daily waste
   waste_rate_pct  FLOAT DEFAULT 7.03,                         -- waste as % of food prepared
+  monthly_revenue FLOAT DEFAULT 124800,
+  monthly_sold_kg FLOAT DEFAULT 11850,
+  monthly_prep_kg FLOAT DEFAULT 12730,
+  food_cost       FLOAT DEFAULT 38190,
+  waste_loss      FLOAT DEFAULT 2640,
+  gross_profit    FLOAT DEFAULT 86610,
+  profit_margin_pct FLOAT DEFAULT 69.4,
   manager         TEXT DEFAULT 'Alex Rivera',
   phone           TEXT DEFAULT '+1 (555) 019-2834',
   email           TEXT DEFAULT 'manager@wastewatch.io'
 );
+
+-- Ensure all columns exist even if the table already existed from an older migration
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS code INT;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS city_code INT DEFAULT 654;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS region_code INT DEFAULT 56;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS cuisine TEXT DEFAULT 'Thai';
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS avg_waste_kg FLOAT DEFAULT 33.56;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS waste_rate_pct FLOAT DEFAULT 7.03;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS monthly_revenue FLOAT DEFAULT 124800;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS monthly_sold_kg FLOAT DEFAULT 11850;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS monthly_prep_kg FLOAT DEFAULT 12730;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS food_cost FLOAT DEFAULT 38190;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS waste_loss FLOAT DEFAULT 2640;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS gross_profit FLOAT DEFAULT 86610;
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS profit_margin_pct FLOAT DEFAULT 69.4;
 
 -- ============================================================
 -- TABLE 2: profiles
@@ -376,6 +396,19 @@ CREATE POLICY "rls_outcomes_update" ON outcomes
     OR auth.user_role() = 'admin'
   );
 
+-- DEMO / CLIENT PERMISSIONS: Allow anon key to read & record outcomes and predictions
+DROP POLICY IF EXISTS "anon_restaurants_all" ON restaurants;
+CREATE POLICY "anon_restaurants_all" ON restaurants FOR ALL TO anon USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "anon_predictions_all" ON predictions;
+CREATE POLICY "anon_predictions_all" ON predictions FOR ALL TO anon USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "anon_outcomes_all" ON outcomes;
+CREATE POLICY "anon_outcomes_all" ON outcomes FOR ALL TO anon USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "anon_alerts_all" ON alerts;
+CREATE POLICY "anon_alerts_all" ON alerts FOR ALL TO anon USING (true) WITH CHECK (true);
+
 -- RESTAURANT HISTORY: same pattern
 CREATE POLICY "rls_history_select" ON restaurant_history
   FOR SELECT TO authenticated USING (
@@ -439,6 +472,19 @@ CREATE TRIGGER on_auth_user_created
 -- ============================================================
 -- SEED DATA: Demo Restaurants
 -- ============================================================
+-- First update any existing branches to map codes and telemetry
+UPDATE restaurants SET code = 10, cuisine = 'Bistro & Cafe', avg_waste_kg = 71.7, waste_rate_pct = 7.1 WHERE id = '10000000-0000-0000-0000-000000000001' OR name ILIKE '%10%' OR name ILIKE '%Bistro%';
+UPDATE restaurants SET code = 11, cuisine = 'Mediterranean Hub', avg_waste_kg = 31.4, waste_rate_pct = 4.2 WHERE id = '10000000-0000-0000-0000-000000000002' OR name ILIKE '%11%' OR name ILIKE '%QuickEats%';
+UPDATE restaurants SET code = 13, cuisine = 'American Diner', avg_waste_kg = 92.1, waste_rate_pct = 8.4 WHERE id = '10000000-0000-0000-0000-000000000003' OR name ILIKE '%13%' OR name ILIKE '%Diner%';
+
+-- Explicitly ensure Restaurant 43 exists with the known master UUID
+INSERT INTO restaurants (id, code, name, city, city_code, region, region_code, center_type, cuisine, op_area, status, avg_waste_kg, waste_rate_pct, manager, email)
+VALUES ('10000000-0000-0000-0000-000000000043', 43, 'Restaurant 43', 'City 654', 654, 'Region 56', 56, 'TYPE_C', 'Thai', 2.7, 'active', 80.8, 6.9, 'Alex Rivera', 'restaurant43@wastewatch.io')
+ON CONFLICT (id) DO UPDATE SET code = 43, cuisine = 'Thai', avg_waste_kg = 80.8, waste_rate_pct = 6.9;
+
+-- Also update by name if Restaurant 43 already existed with a different random UUID
+UPDATE restaurants SET code = 43, cuisine = 'Thai', avg_waste_kg = 80.8, waste_rate_pct = 6.9 WHERE (code IS NULL OR code = 43) AND (name ILIKE '%43%' OR name ILIKE '%Thai%');
+
 INSERT INTO restaurants (code, name, city, city_code, region, region_code, center_type, cuisine, op_area, status, avg_waste_kg, waste_rate_pct, manager, email)
 VALUES
   (43,  'Restaurant 43',  'City 654', 654, 'Region 56', 56, 'TYPE_C', 'Thai',               2.7, 'active', 80.8, 6.9, 'Alex Rivera',   'restaurant43@wastewatch.io'),
