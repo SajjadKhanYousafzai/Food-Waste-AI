@@ -207,6 +207,7 @@ export const dataStore = {
     const current = getStored<Restaurant>(STORAGE_KEYS.restaurants, initialRestaurants)
     const updated = current.map(r => r.id === id ? { ...r, ...updates } : r)
     setStored(STORAGE_KEYS.restaurants, updated)
+    notifyChange()
   },
 
   async deleteRestaurant(id: string): Promise<void> {
@@ -467,25 +468,113 @@ export const dataStore = {
     return newRecord
   },
 
+  async deleteOutcome(id: string): Promise<void> {
+    try {
+      await supabase.from('outcomes').delete().eq('id', id)
+    } catch {}
+    const current = getStored<Outcome>(STORAGE_KEYS.outcomes, initialOutcomes)
+    const updated = current.filter(o => o.id !== id)
+    setStored(STORAGE_KEYS.outcomes, updated)
+    notifyChange()
+  },
+
   // ── Alerts ───────────────────────────────────────────────────────────────
-  async getAlerts(): Promise<Alert[]> {
+  async getAlerts(restaurantId?: string): Promise<Alert[]> {
+    let cloudList: Alert[] = []
     try {
       const { data, error } = await supabase.from('alerts').select('*').order('created_at', { ascending: false })
       if (!error && data && data.length > 0) {
-        return data as Alert[]
+        cloudList = data.map((item: any) => ({
+          id: item.id,
+          created_at: item.created_at,
+          restaurant_id: item.restaurant_id || undefined,
+          alert_type: item.alert_type || 'warning',
+          title: item.title,
+          message: item.message,
+          is_read: Boolean(item.is_read),
+          severity: item.alert_type === 'alert' ? 'High' : item.alert_type === 'warning' ? 'Medium' : 'Info',
+          status: item.is_read ? 'Resolved' : 'Open',
+        }))
       }
     } catch {}
-    return getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+
+    const localList = getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+    
+    // Merge cloud and local alerts, cloud taking precedence by id
+    const alertMap = new Map<string, Alert>()
+    localList.forEach(a => alertMap.set(a.id, a))
+    cloudList.forEach(a => alertMap.set(a.id, a))
+    let merged = Array.from(alertMap.values())
+
+    merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+
+    if (restaurantId) {
+      const sbRestId = toSupabaseRestaurantId(restaurantId)
+      merged = merged.filter(a => 
+        !a.restaurant_id || 
+        a.restaurant_id === restaurantId || 
+        a.restaurant_id === sbRestId ||
+        fromSupabaseRestaurantId(a.restaurant_id) === restaurantId
+      )
+    }
+    return merged
+  },
+
+  async addAlert(alert: Omit<Alert, 'id' | 'created_at'>): Promise<Alert> {
+    const newId = `alert-${Date.now()}`
+    const nowIso = new Date().toISOString()
+    const sbRestId = alert.restaurant_id ? toSupabaseRestaurantId(alert.restaurant_id) : null
+
+    const newRecord: Alert = {
+      id: newId,
+      created_at: nowIso,
+      ...alert,
+      restaurant_id: alert.restaurant_id || undefined,
+      is_read: alert.is_read ?? false,
+      severity: alert.severity || (alert.alert_type === 'alert' ? 'High' : alert.alert_type === 'warning' ? 'Medium' : 'Info'),
+      status: alert.status || 'Open',
+    }
+
+    try {
+      const { data, error } = await supabase.from('alerts').insert([{
+        restaurant_id: sbRestId,
+        alert_type: alert.alert_type || 'warning',
+        title: alert.title,
+        message: alert.message,
+        is_read: alert.is_read ?? false,
+      }]).select().single()
+      if (!error && data && data.id) {
+        newRecord.id = data.id
+        newRecord.created_at = data.created_at
+      }
+    } catch {}
+
+    const current = getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
+    const updated = [newRecord, ...current]
+    setStored(STORAGE_KEYS.alerts, updated)
+    notifyChange()
+    return newRecord
   },
 
   async updateAlert(id: string, updates: Partial<Alert>): Promise<void> {
     try {
-      await supabase.from('alerts').update(updates).eq('id', id)
+      const sbUpdates: Record<string, any> = {}
+      if ('is_read' in updates) sbUpdates.is_read = updates.is_read
+      if ('title' in updates) sbUpdates.title = updates.title
+      if ('message' in updates) sbUpdates.message = updates.message
+      if ('alert_type' in updates) sbUpdates.alert_type = updates.alert_type
+      if (Object.keys(sbUpdates).length > 0) {
+        await supabase.from('alerts').update(sbUpdates).eq('id', id)
+      }
     } catch {}
     const current = getStored<Alert>(STORAGE_KEYS.alerts, initialAlerts)
     const updated = current.map(a => a.id === id ? { ...a, ...updates } : a)
     setStored(STORAGE_KEYS.alerts, updated)
     notifyChange()
+  },
+
+  async markAlertAsRead(id: string, isRead = true): Promise<void> {
+    await this.updateAlert(id, { is_read: isRead })
   },
 
   // ── Users / Profiles ─────────────────────────────────────────────────────
@@ -531,24 +620,70 @@ export const dataStore = {
     setStored(STORAGE_KEYS.profiles, current.filter(p => p.id !== id))
   },
 
-  // ── Legacy Helpers for Inventory & Orders ────────────────────────────────
+  // ── Inventory & Orders Supabase Integration ──────────────────────────────
   async getInventory(): Promise<any[]> {
+    try {
+      const { data, error } = await supabase.from('inventory').select('*').order('item_name')
+      if (!error && data && data.length > 0) return data
+    } catch {}
     return []
   },
   async addInventory(item: any): Promise<any> {
+    try {
+      const { data, error } = await supabase.from('inventory').insert([item]).select().single()
+      if (!error && data) return data
+    } catch {}
     return item
   },
-  async updateInventory(_id: string, _item: any): Promise<void> {},
-  async deleteInventory(_id: string): Promise<void> {},
+  async updateInventory(id: string, item: any): Promise<void> {
+    try {
+      await supabase.from('inventory').update(item).eq('id', id)
+    } catch {}
+  },
+  async deleteInventory(id: string): Promise<void> {
+    try {
+      await supabase.from('inventory').delete().eq('id', id)
+    } catch {}
+  },
 
   async getOrders(): Promise<any[]> {
+    try {
+      const { data, error } = await supabase.from('orders').select('*').order('date', { ascending: false })
+      if (!error && data && data.length > 0) return data
+    } catch {}
     return []
   },
   async addOrder(order: any): Promise<any> {
+    try {
+      const { data, error } = await supabase.from('orders').insert([order]).select().single()
+      if (!error && data) return data
+    } catch {}
     return order
   },
-  async updateOrder(_id: string, _order: any): Promise<void> {},
-  async deleteOrder(_id: string): Promise<void> {},
+  async updateOrder(id: string, order: any): Promise<void> {
+    try {
+      await supabase.from('orders').update(order).eq('id', id)
+    } catch {}
+  },
+  async deleteOrder(id: string): Promise<void> {
+    try {
+      await supabase.from('orders').delete().eq('id', id)
+    } catch {}
+  },
+
+  // ── Restaurant History (Analytics Ledger) ───────────────────────────────
+  async getRestaurantHistory(restaurantId?: string): Promise<any[]> {
+    try {
+      let query = supabase.from('restaurant_history').select('*').order('date', { ascending: false })
+      if (restaurantId) {
+        const sbRestId = toSupabaseRestaurantId(restaurantId)
+        query = query.eq('restaurant_id', sbRestId)
+      }
+      const { data, error } = await query
+      if (!error && data && data.length > 0) return data
+    } catch {}
+    return []
+  },
 
   resetToDefault(): void {
     Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k))

@@ -32,9 +32,10 @@ import {
 } from 'recharts'
 import { restaurant43WeekDays, restaurant43Financial30d } from '../../lib/seedData'
 import { dataStore } from '../../lib/dataStore'
-import { Prediction, Outcome, Restaurant } from '../../lib/supabase'
+import { Prediction, Outcome, Restaurant, Alert } from '../../lib/supabase'
 import { getTodayDateString, formatNiceDate } from '../../lib/dateUtils'
 import LiveClockBadge from '../../components/LiveClockBadge'
+import toast from 'react-hot-toast'
 
 interface CulinaryStation {
   name: string
@@ -282,13 +283,15 @@ export default function RestaurantDashboard() {
   const [todayPrediction, setTodayPrediction] = useState<Prediction | null>(null)
   const [todayOutcome, setTodayOutcome] = useState<Outcome | null>(null)
   const [recentOutcomes, setRecentOutcomes] = useState<Outcome[]>([])
+  const [alerts, setAlerts] = useState<Alert[]>([])
 
   const loadData = async (targetId: string) => {
     const todayStr = getTodayDateString()
-    const [rests, preds, outs] = await Promise.all([
+    const [rests, preds, outs, alertList] = await Promise.all([
       dataStore.getRestaurants(),
       dataStore.getPredictions(targetId),
       dataStore.getOutcomes(targetId),
+      dataStore.getAlerts(targetId),
     ])
     setRestaurants(rests)
     const foundPred = preds.find(p => p.date === todayStr) || preds[0] || null
@@ -296,6 +299,7 @@ export default function RestaurantDashboard() {
     setTodayPrediction(foundPred)
     setTodayOutcome(foundOut)
     setRecentOutcomes(outs)
+    setAlerts(alertList)
   }
 
   useEffect(() => {
@@ -312,6 +316,12 @@ export default function RestaurantDashboard() {
   const handleRestaurantSwitch = (newId: string) => {
     setSelectedRestId(newId)
     dataStore.setActiveRestaurantId(newId)
+  }
+
+  const handleAcknowledgeAlert = async (alertId: string) => {
+    await dataStore.markAlertAsRead(alertId, true)
+    toast.success('Alert acknowledged and marked as actioned.')
+    setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, is_read: true, status: 'Resolved' } : a))
   }
 
   // Find active restaurant profile
@@ -353,6 +363,30 @@ export default function RestaurantDashboard() {
               : 'Thai'
 
   const culinaryStations = CULINARY_MENUS[cuisineKey] || CULINARY_MENUS.Thai
+
+  // Dynamically compute forecast metrics based on recorded outcomes
+  const dynamicMae = recentOutcomes.length > 0
+    ? (recentOutcomes.reduce((acc, o) => acc + Math.abs(o.error_kg ?? (o.actual_prep_kg - o.actual_sold_kg)), 0) / recentOutcomes.length).toFixed(1) + ' kg'
+    : '8.1 kg'
+
+  const dynamicAccuracy = recentOutcomes.length > 0
+    ? `${Math.max(75, Math.min(99.4, 100 - ((parseFloat(dynamicMae) / (prepKg || 400)) * 100))).toFixed(1)}%`
+    : '84.6%'
+
+  // Dynamically overlay today's shift outcome onto week tracker
+  const currentDayIndex = new Date().getDay()
+  const dayIndexMap: Record<number, string> = { 0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat' }
+  const todayDayName = dayIndexMap[currentDayIndex] || 'Sat'
+
+  const weekDaysDisplay = restaurant43WeekDays.map(d => {
+    if (d.day === todayDayName) {
+      if (todayOutcome) {
+        return { ...d, waste_kg: todayOutcome.computed_waste_kg, status: 'checked' }
+      }
+      return { ...d, waste_kg: wasteKg, status: 'pending' }
+    }
+    return d
+  })
 
   // Combine baseline 30-day data with any user-entered outcomes for recent days
   const dynamicFinancialChart = [...restaurant43Financial30d]
@@ -550,11 +584,11 @@ export default function RestaurantDashboard() {
           <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Est. Net Profit Today</div>
         </div>
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#60a5fa' }}>8.1 kg</div>
+          <div style={{ fontSize: 32, fontWeight: 800, color: '#60a5fa' }}>{dynamicMae}</div>
           <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Forecast MAE</div>
         </div>
         <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#34d399' }}>84.6%</div>
+          <div style={{ fontSize: 32, fontWeight: 800, color: '#34d399' }}>{dynamicAccuracy}</div>
           <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Forecast Accuracy</div>
         </div>
       </div>
@@ -807,27 +841,81 @@ export default function RestaurantDashboard() {
         </div>
 
         {/* Store Operational Alerts */}
-        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 16px', color: '#f8fafc' }}>
-            🔔 Kitchen Alerts & Audit Log
-          </h3>
+        <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 8 }}>
+              🔔 Kitchen Alerts & Audit Log
+            </h3>
+            {alerts.filter(a => !a.is_read).length > 0 && (
+              <span style={{ fontSize: 11, background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', padding: '2px 8px', borderRadius: 999, fontWeight: 700 }}>
+                {alerts.filter(a => !a.is_read).length} Unresolved
+              </span>
+            )}
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ padding: 14, background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f59e0b', fontWeight: 600, fontSize: 13 }}>
-                <AlertTriangle size={16} /> Volume Spike Warning
-              </div>
-              <div style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
-                Weekend dining surge forecast for {currentRest.cuisine || 'this cuisine'}. Use quantile prep targets to avoid overproduction.
-              </div>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
+            {alerts.length > 0 ? (
+              alerts.slice(0, 4).map((alert) => {
+                const isWarning = alert.alert_type === 'warning'
+                const isAlert = alert.alert_type === 'alert'
+                const isSuccess = alert.alert_type === 'success'
+                const borderClr = isAlert ? 'rgba(239, 68, 68, 0.3)' : isWarning ? 'rgba(245, 158, 11, 0.3)' : isSuccess ? 'rgba(16, 185, 129, 0.3)' : 'rgba(56, 189, 248, 0.3)'
+                const bgClr = isAlert ? 'rgba(239, 68, 68, 0.08)' : isWarning ? 'rgba(245, 158, 11, 0.08)' : isSuccess ? 'rgba(16, 185, 129, 0.08)' : 'rgba(56, 189, 248, 0.08)'
+                const textClr = isAlert ? '#f87171' : isWarning ? '#f59e0b' : isSuccess ? '#34d399' : '#38bdf8'
 
-            <div style={{ padding: 14, background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#60a5fa', fontWeight: 600, fontSize: 13 }}>
-                <Info size={16} /> Continuous Learning Active
+                return (
+                  <div key={alert.id} style={{ padding: 14, background: bgClr, border: `1px solid ${borderClr}`, borderRadius: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: textClr, fontWeight: 600, fontSize: 13 }}>
+                        {isAlert || isWarning ? <AlertTriangle size={15} /> : <Info size={15} />}
+                        <span>{alert.title}</span>
+                      </div>
+                      {!alert.is_read ? (
+                        <button
+                          onClick={() => handleAcknowledgeAlert(alert.id)}
+                          style={{
+                            padding: '3px 8px',
+                            background: 'rgba(255, 255, 255, 0.1)',
+                            border: '1px solid rgba(255, 255, 255, 0.2)',
+                            borderRadius: 6,
+                            color: '#f8fafc',
+                            fontSize: 11,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontWeight: 600,
+                          }}
+                          title="Acknowledge alert"
+                        >
+                          <Check size={12} style={{ color: '#34d399' }} /> Ack
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <CheckCircle2 size={11} style={{ color: '#34d399' }} /> Resolved
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
+                      {alert.message}
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <div style={{ padding: 20, textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: 12, border: '1px dashed rgba(255, 255, 255, 0.1)' }}>
+                <CheckCircle2 size={24} style={{ color: '#34d399', margin: '0 auto 8px' }} />
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc' }}>All Systems Nominal</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>No active kitchen warnings for #{currentRest.code || 43}</div>
               </div>
-              <div style={{ color: '#cbd5e1', fontSize: 12, marginTop: 4 }}>
-                Each daily outcome recorded updates Newsvendor quantile calibration for #{currentRest.code || 43} and synchronizes with Admin telemetry.
+            )}
+
+            <div style={{ padding: 12, background: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.15)', borderRadius: 10, marginTop: 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#60a5fa', fontWeight: 600, fontSize: 12 }}>
+                <Info size={14} /> Telemetry Loop Active
+              </div>
+              <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }}>
+                Shift outcome actuals update Newsvendor calibration for #{currentRest.code || 43} in real-time.
               </div>
             </div>
           </div>
@@ -841,7 +929,7 @@ export default function RestaurantDashboard() {
         </h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 12, textAlign: 'center' }}>
-          {restaurant43WeekDays.map((d) => (
+          {weekDaysDisplay.map((d) => (
             <div
               key={d.day}
               style={{

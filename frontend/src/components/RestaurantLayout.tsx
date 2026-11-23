@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { dataStore } from '../lib/dataStore'
+import { Alert } from '../lib/supabase'
+import toast from 'react-hot-toast'
 import LiveClockBadge from './LiveClockBadge'
 import {
   LayoutDashboard,
@@ -14,20 +16,33 @@ import {
   LogOut,
   ChevronDown,
   ArrowRightLeft,
+  Check,
+  Menu,
+  X,
 } from 'lucide-react'
 
 export default function RestaurantLayout() {
   const { user, signOut, loginAsRole, activeRestaurantId, setActiveRestaurantId } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [alerts, setAlerts] = useState<Alert[]>([])
   const [activeRestInfo, setActiveRestInfo] = useState<{ name: string; code: number; cuisine: string }>({
     name: 'Restaurant 43 (Thai Spice)',
     code: 43,
     cuisine: 'Thai',
   })
 
-  const updateRestInfo = () => {
+  // Automatically close mobile menu and dropdowns on route changes
+  useEffect(() => {
+    setMobileMenuOpen(false)
+    setAlertsOpen(false)
+    setProfileOpen(false)
+  }, [location.pathname])
+
+  const updateRestInfoAndAlerts = () => {
     const currentId = dataStore.getActiveRestaurantId()
     dataStore.getRestaurants().then(list => {
       const found = list.find(r => r.id === currentId || String(r.code) === currentId)
@@ -35,13 +50,26 @@ export default function RestaurantLayout() {
         setActiveRestInfo({ name: found.name, code: found.code || 43, cuisine: found.cuisine || 'Cuisine' })
       }
     })
+
+    dataStore.getAlerts(currentId).then(list => {
+      setAlerts(list)
+    })
   }
 
   useEffect(() => {
-    updateRestInfo()
-    window.addEventListener('wastewatch_data_change', updateRestInfo)
-    return () => window.removeEventListener('wastewatch_data_change', updateRestInfo)
-  }, [])
+    updateRestInfoAndAlerts()
+    window.addEventListener('wastewatch_data_change', updateRestInfoAndAlerts)
+    return () => window.removeEventListener('wastewatch_data_change', updateRestInfoAndAlerts)
+  }, [activeRestaurantId])
+
+  const handleAcknowledgeAlert = async (alertId: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    await dataStore.markAlertAsRead(alertId, true)
+    toast.success('Alert acknowledged and marked as actioned.')
+    updateRestInfoAndAlerts()
+  }
+
+  const unreadAlerts = alerts.filter(a => !a.is_read)
 
   const handleSwitchToAdmin = () => {
     loginAsRole('admin')
@@ -58,20 +86,32 @@ export default function RestaurantLayout() {
   ]
 
   return (
-    <div className="portal-layout" style={{ display: 'flex', height: '100vh', maxHeight: '100vh', overflow: 'hidden', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* Sidebar */}
-      <aside className="portal-sidebar" style={{
-        width: 250,
-        background: '#090d16',
-        borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        flexShrink: 0,
-        zIndex: 30,
-      }}>
-        {/* Brand */}
-        <div style={{ padding: '24px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}>
+    <div className="portal-layout" style={{ display: 'flex', height: '100vh', maxHeight: '100vh', overflow: 'hidden', background: '#030712', color: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif', position: 'relative' }}>
+      {/* Mobile Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="portal-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar (Desktop fixed + Mobile Off-Canvas Drawer) */}
+      <aside
+        className={`portal-sidebar ${mobileMenuOpen ? 'portal-sidebar-open' : ''}`}
+        style={{
+          width: 250,
+          background: '#090d16',
+          borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100vh',
+          flexShrink: 0,
+          zIndex: 1000,
+        }}
+      >
+        {/* Brand & Mobile Close Button */}
+        <div style={{ padding: '20px 18px', borderBottom: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 24 }}>🌿</span>
             <div>
@@ -83,16 +123,34 @@ export default function RestaurantLayout() {
               </div>
             </div>
           </div>
+
+          {/* Close button inside mobile drawer */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="mobile-hamburger-btn"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#94a3b8',
+              cursor: 'pointer',
+              padding: 4,
+            }}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* Navigation */}
-        <nav style={{ padding: '16px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <nav style={{ padding: '16px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto' }}>
           {navItems.map((item) => {
             const Icon = item.icon
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={() => setMobileMenuOpen(false)}
                 style={({ isActive }) => ({
                   display: 'flex',
                   alignItems: 'center',
@@ -118,7 +176,10 @@ export default function RestaurantLayout() {
         {/* Quick Role Switch footer */}
         <div style={{ padding: 16, borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
           <button
-            onClick={handleSwitchToAdmin}
+            onClick={() => {
+              setMobileMenuOpen(false)
+              handleSwitchToAdmin()
+            }}
             style={{
               width: '100%',
               display: 'flex',
@@ -149,33 +210,65 @@ export default function RestaurantLayout() {
           background: 'rgba(9, 13, 22, 0.8)',
           backdropFilter: 'blur(20px)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          padding: '0 28px',
+          padding: '0 24px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           zIndex: 40,
         }}>
-          {/* Active Branch indicator */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 13, color: '#94a3b8' }}>Managing:</span>
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              padding: '6px 14px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              color: '#34d399',
-            }}>
-              <span>🏪 #{activeRestInfo.code} – {activeRestInfo.name} ({activeRestInfo.cuisine})</span>
+          {/* Left: Mobile Hamburger + Active Branch indicator */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
+            {/* Mobile Hamburger Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              className="mobile-hamburger-btn"
+              aria-label="Toggle navigation drawer"
+              style={{
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 38,
+                height: 38,
+                borderRadius: 8,
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                color: '#f8fafc',
+                cursor: 'pointer',
+                flexShrink: 0,
+                touchAction: 'manipulation',
+              }}
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+
+            {/* Branch indicator */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <span className="managing-label" style={{ fontSize: 13, color: '#94a3b8', whiteSpace: 'nowrap' }}>Managing:</span>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: 'rgba(16, 185, 129, 0.1)',
+                border: '1px solid rgba(16, 185, 129, 0.25)',
+                padding: '5px 12px',
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 600,
+                color: '#34d399',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                maxWidth: 'min(240px, 45vw)',
+              }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  🏪 #{activeRestInfo.code} – {activeRestInfo.name}
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Right Header items */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
             {/* Live Operational Clock */}
             <LiveClockBadge />
 
@@ -193,25 +286,28 @@ export default function RestaurantLayout() {
                   padding: 8,
                   position: 'relative',
                 }}
+                title="Kitchen & Operational Alerts"
               >
                 <Bell size={19} />
-                <span style={{
-                  position: 'absolute',
-                  top: 4,
-                  right: 4,
-                  background: '#f59e0b',
-                  color: '#030712',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  width: 16,
-                  height: 16,
-                  borderRadius: 999,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                  2
-                </span>
+                {unreadAlerts.length > 0 && (
+                  <span style={{
+                    position: 'absolute',
+                    top: 4,
+                    right: 4,
+                    background: '#f59e0b',
+                    color: '#030712',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    width: 16,
+                    height: 16,
+                    borderRadius: 999,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                    {unreadAlerts.length}
+                  </span>
+                )}
               </button>
 
               {alertsOpen && (
@@ -219,22 +315,110 @@ export default function RestaurantLayout() {
                   position: 'absolute',
                   right: 0,
                   top: 44,
-                  width: 320,
+                  width: 'min(360px, calc(100vw - 24px))',
                   background: '#0f172a',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 12,
-                  boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  borderRadius: 14,
+                  boxShadow: '0 20px 40px rgba(0,0,0,0.7)',
                   padding: 16,
                   zIndex: 50,
+                  maxHeight: '80vh',
+                  display: 'flex',
+                  flexDirection: 'column',
                 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, color: '#f8fafc' }}>Store Operational Alerts</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
-                    <div style={{ padding: 8, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 8, color: '#fcd34d' }}>
-                      ⚠ Saturday: expect 27% more waste
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc' }}>Store Operational Alerts</span>
+                      <span style={{ fontSize: 11, background: 'rgba(245, 158, 11, 0.2)', color: '#fcd34d', padding: '1px 6px', borderRadius: 10, fontWeight: 700 }}>
+                        {unreadAlerts.length} action items
+                      </span>
                     </div>
-                    <div style={{ padding: 8, background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: 8, color: '#93c5fd' }}>
-                      ⓘ Record yesterday's outcome (2020-06-14)
-                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', maxHeight: 340, paddingRight: 4 }}>
+                    {alerts.length === 0 ? (
+                      <div style={{ padding: 16, textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+                        No alerts pending for this branch. Great job maintaining portion control!
+                      </div>
+                    ) : (
+                      alerts.map((a) => {
+                        const isWarning = a.alert_type === 'warning'
+                        const isAlert = a.alert_type === 'alert'
+                        const isInfo = a.alert_type === 'info'
+
+                        return (
+                          <div
+                            key={a.id}
+                            style={{
+                              padding: '10px 12px',
+                              background: a.is_read ? 'rgba(255, 255, 255, 0.02)' : 'rgba(255, 255, 255, 0.05)',
+                              border: a.is_read
+                                ? '1px solid rgba(255, 255, 255, 0.05)'
+                                : isAlert
+                                ? '1px solid rgba(239, 68, 68, 0.3)'
+                                : isWarning
+                                ? '1px solid rgba(245, 158, 11, 0.3)'
+                                : '1px solid rgba(59, 130, 246, 0.3)',
+                              borderRadius: 10,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 4,
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <span style={{ fontSize: 13 }}>
+                                  {isAlert ? '🚨' : isWarning ? '⚠️' : isInfo ? 'ℹ️' : '✅'}
+                                </span>
+                                <span style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc' }}>
+                                  {a.title}
+                                </span>
+                              </div>
+                              <span style={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                padding: '2px 6px',
+                                borderRadius: 4,
+                                background: a.is_read ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                                color: a.is_read ? '#34d399' : '#f59e0b',
+                              }}>
+                                {a.is_read ? 'Acknowledged' : 'Needs Action'}
+                              </span>
+                            </div>
+
+                            <div style={{ fontSize: 11, color: '#cbd5e1', lineHeight: 1.4, marginTop: 2 }}>
+                              {a.message}
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+                              <span style={{ fontSize: 10, color: '#64748b' }}>
+                                {a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Recent'}
+                              </span>
+                              {!a.is_read && (
+                                <button
+                                  onClick={(e) => handleAcknowledgeAlert(a.id, e)}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '3px 9px',
+                                    borderRadius: 5,
+                                    background: '#10b981',
+                                    border: 'none',
+                                    color: '#ffffff',
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <Check size={12} /> Acknowledge Directive
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
                   </div>
                 </div>
               )}
@@ -247,19 +431,20 @@ export default function RestaurantLayout() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
+                  gap: 8,
                   background: 'rgba(255, 255, 255, 0.05)',
                   border: '1px solid rgba(255, 255, 255, 0.1)',
-                  padding: '7px 14px',
+                  padding: '6px 12px',
                   borderRadius: 10,
                   color: '#f8fafc',
                   cursor: 'pointer',
                   fontSize: 13,
                   fontWeight: 600,
+                  flexShrink: 0,
                 }}
               >
                 <span>👤</span>
-                <span>Restaurant 43 Manager</span>
+                <span className="header-user-name">Restaurant 43 Manager</span>
                 <ChevronDown size={14} style={{ color: '#94a3b8' }} />
               </button>
 
@@ -268,7 +453,7 @@ export default function RestaurantLayout() {
                   position: 'absolute',
                   right: 0,
                   top: 44,
-                  width: 210,
+                  width: 'min(220px, calc(100vw - 24px))',
                   background: '#0f172a',
                   border: '1px solid rgba(255, 255, 255, 0.1)',
                   borderRadius: 12,
@@ -325,6 +510,52 @@ export default function RestaurantLayout() {
         <main className="portal-content" style={{ flex: 1, padding: '32px 36px', overflowY: 'auto', overflowX: 'hidden' }}>
           <Outlet />
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="portal-bottom-nav" aria-label="Restaurant Quick Navigation">
+          <NavLink
+            to="/restaurant/dashboard"
+            className={({ isActive }) => (isActive ? 'active' : '')}
+          >
+            <LayoutDashboard size={19} />
+            <span>Dashboard</span>
+          </NavLink>
+          <NavLink
+            to="/restaurant/forecast"
+            className={({ isActive }) => (isActive ? 'active' : '')}
+          >
+            <Sparkles size={19} />
+            <span>Forecast</span>
+          </NavLink>
+          <NavLink
+            to="/restaurant/history"
+            className={({ isActive }) => (isActive ? 'active' : '')}
+          >
+            <History size={19} />
+            <span>History</span>
+          </NavLink>
+          <NavLink
+            to="/restaurant/outcomes"
+            className={({ isActive }) => (isActive ? 'active' : '')}
+          >
+            <CheckCircle2 size={19} />
+            <span>Outcomes</span>
+          </NavLink>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={
+              location.pathname.startsWith('/restaurant/performance') ||
+              location.pathname.startsWith('/restaurant/settings')
+                ? 'active'
+                : ''
+            }
+            aria-label="Open full menu drawer"
+          >
+            <Menu size={19} />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   )

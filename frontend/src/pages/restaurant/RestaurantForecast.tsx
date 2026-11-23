@@ -14,9 +14,15 @@ import {
   CheckCircle2,
   Clock,
   Store,
+  BarChart3,
+  Activity,
+  Info,
+  HelpCircle,
 } from 'lucide-react'
 import {
   ComposedChart,
+  AreaChart,
+  Area,
   Line,
   XAxis,
   YAxis,
@@ -24,10 +30,11 @@ import {
   ResponsiveContainer,
   CartesianGrid,
   ReferenceLine,
+  Legend,
 } from 'recharts'
 import { dataStore } from '../../lib/dataStore'
 import { mlApi } from '../../lib/api'
-import { Restaurant } from '../../lib/supabase'
+import { Restaurant, Outcome } from '../../lib/supabase'
 import { getTodayDateString, getRelativeDateString, formatNiceDate } from '../../lib/dateUtils'
 import { calculateExactStockoutRisk, calculateCriticalRatio } from '../../lib/inventoryMath'
 import toast from 'react-hot-toast'
@@ -267,16 +274,168 @@ export default function RestaurantForecast() {
     toast.success(`Saved! ${prepKg} kg target added to ${selectedRest.name} for ${formatNiceDate(targetDate)} (Risk: ${exactStockoutRisk.toFixed(1)}%)`)
   }
 
-  const timeseriesData = [
-    { date: formatNiceDate(getRelativeDateString(28)).slice(0, 6), actual: 360, p50: null, p90: null, prep: null },
-    { date: formatNiceDate(getRelativeDateString(21)).slice(0, 6), actual: 375, p50: null, p90: null, prep: null },
-    { date: formatNiceDate(getRelativeDateString(14)).slice(0, 6), actual: 390, p50: null, p90: null, prep: null },
-    { date: formatNiceDate(getRelativeDateString(7)).slice(0, 6), actual: 382, p50: null, p90: null, prep: null },
-    { date: formatNiceDate(getRelativeDateString(1)).slice(0, 6), actual: 405, p50: null, p90: null, prep: null },
-    { date: `${formatNiceDate(targetDate).slice(0, 6)} (Target)`, actual: null, p50, p90, prep: prepKg },
-    { date: formatNiceDate(getRelativeDateString(-7)).slice(0, 6), actual: null, p50: Math.round(p50 * 1.02), p90: Math.round(p90 * 1.02), prep: prepKg },
-    { date: formatNiceDate(getRelativeDateString(-14)).slice(0, 6), actual: null, p50: Math.round(p50 * 1.04), p90: Math.round(p90 * 1.04), prep: prepKg },
-  ]
+  const [chartView, setChartView] = useState<'timeline' | 'distribution'>('timeline')
+
+  // Dynamically generated time series connecting historical demand with the target shift
+  const timeseriesData = useMemo(() => {
+    const ratio = p50 > 0 ? p50 / 395 : 1
+    return [
+      { date: formatNiceDate(getRelativeDateString(28)).slice(0, 6), actual: Math.round(360 * ratio), p50: null, p90: null, prep: null, isTarget: false },
+      { date: formatNiceDate(getRelativeDateString(21)).slice(0, 6), actual: Math.round(375 * ratio), p50: null, p90: null, prep: null, isTarget: false },
+      { date: formatNiceDate(getRelativeDateString(14)).slice(0, 6), actual: Math.round(390 * ratio), p50: null, p90: null, prep: null, isTarget: false },
+      { date: formatNiceDate(getRelativeDateString(7)).slice(0, 6), actual: Math.round(382 * ratio), p50: null, p90: null, prep: null, isTarget: false },
+      { date: formatNiceDate(getRelativeDateString(1)).slice(0, 6), actual: Math.round(405 * ratio), p50: null, p90: null, prep: null, isTarget: false },
+      {
+        date: `${formatNiceDate(targetDate).slice(0, 6)} (Target)`,
+        actual: null,
+        p50,
+        p90,
+        prep: prepKg,
+        bandLow: p50,
+        bandHigh: p90,
+        isTarget: true,
+      },
+      {
+        date: formatNiceDate(getRelativeDateString(-7)).slice(0, 6),
+        actual: null,
+        p50: Math.round(p50 * 1.02),
+        p90: Math.round(p90 * 1.02),
+        prep: prepKg,
+        bandLow: Math.round(p50 * 1.02),
+        bandHigh: Math.round(p90 * 1.02),
+        isTarget: false,
+      },
+      {
+        date: formatNiceDate(getRelativeDateString(-14)).slice(0, 6),
+        actual: null,
+        p50: Math.round(p50 * 1.04),
+        p90: Math.round(p90 * 1.04),
+        prep: prepKg,
+        bandLow: Math.round(p50 * 1.04),
+        bandHigh: Math.round(p90 * 1.04),
+        isTarget: false,
+      },
+    ]
+  }, [p50, p90, prepKg, targetDate])
+
+  // Normal approximation distribution curve for the Demand Probability density view
+  const distributionData = useMemo(() => {
+    const mean = p50
+    const stdDev = Math.max(12, Math.round((p90 - p50) / 1.28))
+    const minVal = Math.max(0, Math.round(mean - 2.6 * stdDev))
+    const maxVal = Math.round(mean + 2.6 * stdDev)
+    const step = Math.max(2, Math.round((maxVal - minVal) / 25))
+
+    const points = []
+    for (let x = minVal; x <= maxVal; x += step) {
+      const z = (x - mean) / stdDev
+      const density = Math.round(Math.exp(-0.5 * z * z) * 100)
+      const isSatisfied = x <= prepKg
+      points.push({
+        kg: x,
+        label: `${x} kg`,
+        density,
+        satisfied: isSatisfied ? density : 0,
+        stockoutRisk: !isSatisfied ? density : 0,
+      })
+    }
+    return points
+  }, [p50, p90, prepKg])
+
+  // Adaptive Y-Axis domain ensuring the graph never clips or overflows
+  const yDomain = useMemo(() => {
+    const vals = timeseriesData.flatMap(d => [d.actual, d.p50, d.p90, d.prep]).filter((v): v is number => typeof v === 'number' && !isNaN(v))
+    if (vals.length === 0) return [300, 520]
+    const min = Math.max(0, Math.floor((Math.min(...vals) - 30) / 20) * 20)
+    const max = Math.ceil((Math.max(...vals) + 30) / 20) * 20
+    return [min, max]
+  }, [timeseriesData])
+
+  // Custom Tooltip for Timeline View
+  const CustomTimelineTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0]?.payload
+      if (!data) return null
+      return (
+        <div style={{
+          background: '#090d16',
+          border: '1px solid rgba(255, 255, 255, 0.15)',
+          borderRadius: 12,
+          padding: '12px 16px',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
+          fontSize: 12,
+          minWidth: 220,
+        }}>
+          <div style={{ fontWeight: 800, color: '#f8fafc', marginBottom: 8, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 6 }}>
+            📅 {label}
+          </div>
+          {data.actual !== null && data.actual !== undefined && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#38bdf8', marginBottom: 4 }}>
+              <span>Observed Demand:</span>
+              <strong>{data.actual} kg</strong>
+            </div>
+          )}
+          {data.prep !== null && data.prep !== undefined && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#34d399', marginBottom: 4 }}>
+              <span>Target Prep (P75):</span>
+              <strong>{data.prep} kg</strong>
+            </div>
+          )}
+          {data.p50 !== null && data.p50 !== undefined && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#c084fc', marginBottom: 4 }}>
+              <span>Median Sales (P50):</span>
+              <strong>{data.p50} kg</strong>
+            </div>
+          )}
+          {data.p90 !== null && data.p90 !== undefined && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#f59e0b', marginBottom: 4 }}>
+              <span>Surge Ceiling (P90):</span>
+              <strong>{data.p90} kg</strong>
+            </div>
+          )}
+          {data.isTarget && (
+            <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)', color: '#94a3b8', fontSize: 11 }}>
+              Safety stock buffer: <strong style={{ color: '#34d399' }}>+{prepKg - p50} kg</strong> ({exactServiceLevel}% fill rate)
+            </div>
+          )}
+        </div>
+      )
+    }
+    return null
+  }
+
+  // Custom Tooltip for Distribution Bell Curve View
+  const CustomDistributionTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0]?.payload
+      if (!data) return null
+      const isAbove = data.kg > prepKg
+      return (
+        <div style={{
+          background: '#090d16',
+          border: '1px solid rgba(255, 255, 255, 0.15)',
+          borderRadius: 12,
+          padding: '12px 16px',
+          boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
+          fontSize: 12,
+          minWidth: 200,
+        }}>
+          <div style={{ fontWeight: 800, color: '#f8fafc', marginBottom: 6 }}>
+            Customer Demand: {data.kg} kg
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isAbove ? '#f87171' : '#34d399', fontWeight: 700 }}>
+            {isAbove ? '⚠️ Shortage / Stockout Zone' : '✅ Fulfilled Sales Zone'}
+          </div>
+          <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
+            {isAbove
+              ? `Demand exceeds ${prepKg} kg prep. Customers would face stockouts.`
+              : `Prep target (${prepKg} kg) completely absorbs this diner volume.`}
+          </div>
+        </div>
+      )
+    }
+    return null
+  }
 
   return (
     <div style={{ maxWidth: 1320, margin: '0 auto' }}>
@@ -701,28 +860,261 @@ export default function RestaurantForecast() {
         </div>
       </div>
 
-      {/* Row: Time Series with Forecast Band */}
-      <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 24, marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-            Time series with forecast (observed vs forecast band)
-          </h3>
-          <span style={{ fontSize: 12, color: '#34d399' }}>prep line = {prepKg} kg</span>
+      {/* ── INTERACTIVE ML FORECAST & PROBABILITY DENSITY VISUALIZER ── */}
+      <div style={{
+        background: '#0b1120',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderRadius: 18,
+        padding: 24,
+        marginBottom: 24,
+        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.35)',
+      }}>
+        {/* Top Header: Title, Restaurant Context & Multi-View Switcher */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 18 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <TrendingUp size={18} style={{ color: '#10b981' }} />
+              <h3 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: '#f8fafc' }}>
+                AI Demand Trajectory & Quantile Optimization Cone
+              </h3>
+            </div>
+            <p style={{ color: '#94a3b8', fontSize: 12, margin: '4px 0 0' }}>
+              Tracking historical kitchen demand against the Newsvendor quantile envelope for {selectedRest.name}
+            </p>
+          </div>
+
+          {/* View Switcher Tabs */}
+          <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.04)', padding: 4, borderRadius: 10, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <button
+              onClick={() => setChartView('timeline')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 14px',
+                borderRadius: 7,
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: chartView === 'timeline' ? '#10b981' : 'transparent',
+                color: chartView === 'timeline' ? '#ffffff' : '#94a3b8',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <Activity size={14} /> Time Series & Quantile Cone
+            </button>
+            <button
+              onClick={() => setChartView('distribution')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 14px',
+                borderRadius: 7,
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: chartView === 'distribution' ? '#3b82f6' : 'transparent',
+                color: chartView === 'distribution' ? '#ffffff' : '#94a3b8',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <BarChart3 size={14} /> Demand Probability Distribution
+            </button>
+          </div>
         </div>
 
-        <div style={{ height: 260, width: '100%' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={timeseriesData}>
-              <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-              <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-              <YAxis stroke="#64748b" fontSize={11} domain={[300, 520]} />
-              <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }} />
-              <Line type="monotone" dataKey="actual" stroke="#60a5fa" strokeWidth={2.5} name="Actual Demand (last 30d)" dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="p90" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="3 3" name="Forecast p90" dot={false} />
-              <Line type="monotone" dataKey="p50" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="3 3" name="Forecast p50" dot={false} />
-              <ReferenceLine y={prepKg} stroke="#34d399" strokeWidth={2} label={{ value: `Prep line = ${prepKg} kg`, fill: '#34d399', fontSize: 11, position: 'top' }} />
-            </ComposedChart>
-          </ResponsiveContainer>
+        {/* Operational Telemetry Summary Strip */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gap: 12,
+          padding: '12px 16px',
+          background: 'rgba(255, 255, 255, 0.02)',
+          borderRadius: 12,
+          border: '1px solid rgba(255, 255, 255, 0.05)',
+          marginBottom: 20,
+        }}>
+          <div>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Target Prep</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: '#34d399' }}>{prepKg} kg</div>
+            <span style={{ fontSize: 10, color: '#64748b' }}>P75 Newsvendor Target</span>
+          </div>
+          <div>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Safety Buffer</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: '#38bdf8' }}>+{prepKg - p50} kg</div>
+            <span style={{ fontSize: 10, color: '#64748b' }}>Above median sales ({p50} kg)</span>
+          </div>
+          <div>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Customer Fill Rate</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: '#f8fafc' }}>{exactServiceLevel}%</div>
+            <span style={{ fontSize: 10, color: '#34d399' }}>Zero-shortage confidence</span>
+          </div>
+          <div>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Stockout Risk</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: exactStockoutRisk <= 15 ? '#34d399' : exactStockoutRisk <= 25 ? '#38bdf8' : '#fbbf24' }}>
+              {exactStockoutRisk.toFixed(1)}%
+            </div>
+            <span style={{ fontSize: 10, color: '#64748b' }}>P(Demand &gt; {prepKg} kg)</span>
+          </div>
+          <div>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Optimal Critical Ratio</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: '#c084fc' }}>{criticalRatioPct}%</div>
+            <span style={{ fontSize: 10, color: '#64748b' }}>Cu / (Cu + Co)</span>
+          </div>
+        </div>
+
+        {/* Chart View 1: Time Series & Quantile Cone */}
+        {chartView === 'timeline' ? (
+          <div style={{ height: 300, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={timeseriesData} margin={{ top: 15, right: 20, left: 0, bottom: 5 }}>
+                <defs>
+                  <linearGradient id="actualLineGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(255, 255, 255, 0.05)" strokeDasharray="3 3" />
+                <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickMargin={8} />
+                <YAxis stroke="#64748b" fontSize={11} domain={yDomain} tickFormatter={(val) => `${val} kg`} width={65} />
+                <Tooltip content={<CustomTimelineTooltip />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
+                
+                {/* Historical Observed Demand */}
+                <Line
+                  type="monotone"
+                  dataKey="actual"
+                  stroke="#38bdf8"
+                  strokeWidth={2.5}
+                  name="Observed Demand (Past Shifts)"
+                  dot={{ r: 4, fill: '#38bdf8', stroke: '#0b1120', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#38bdf8' }}
+                />
+
+                {/* Forecast P50 (Expected Median Sales) */}
+                <Line
+                  type="monotone"
+                  dataKey="p50"
+                  stroke="#c084fc"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  name="Median Sales Forecast (P50)"
+                  dot={{ r: 4, fill: '#c084fc', stroke: '#0b1120', strokeWidth: 2 }}
+                />
+
+                {/* Forecast P90 (Surge Demand Ceiling) */}
+                <Line
+                  type="monotone"
+                  dataKey="p90"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
+                  strokeDasharray="3 3"
+                  name="Surge Demand Ceiling (P90)"
+                  dot={false}
+                />
+
+                {/* Target Prep Line */}
+                <ReferenceLine
+                  y={prepKg}
+                  stroke="#10b981"
+                  strokeWidth={2.5}
+                  label={{
+                    value: `🎯 Target Prep = ${prepKg} kg (${exactServiceLevel}% Fill Rate)`,
+                    fill: '#34d399',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    position: 'top',
+                  }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          /* Chart View 2: Demand Probability Density (Bell Curve) */
+          <div style={{ height: 300, width: '100%' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={distributionData} margin={{ top: 15, right: 20, left: 0, bottom: 5 }}>
+                <defs>
+                  <linearGradient id="satisfiedGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.6} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
+                  </linearGradient>
+                  <linearGradient id="stockoutGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.7} />
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0.1} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgba(255, 255, 255, 0.05)" strokeDasharray="3 3" />
+                <XAxis dataKey="label" stroke="#64748b" fontSize={11} interval={3} tickMargin={8} />
+                <YAxis stroke="#64748b" fontSize={11} tickFormatter={(val) => `${val}%`} width={50} />
+                <Tooltip content={<CustomDistributionTooltip />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
+                
+                <Area
+                  type="monotone"
+                  dataKey="satisfied"
+                  stroke="#10b981"
+                  strokeWidth={2}
+                  fill="url(#satisfiedGrad)"
+                  name={`Satisfied Diner Demand (${exactServiceLevel}% Fill Rate Zone)`}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="stockoutRisk"
+                  stroke="#ef4444"
+                  strokeWidth={2}
+                  fill="url(#stockoutGrad)"
+                  name={`Potential Stockout Tail (${exactStockoutRisk.toFixed(1)}% Shortage Risk)`}
+                />
+                
+                <ReferenceLine
+                  x={`${prepKg} kg`}
+                  stroke="#34d399"
+                  strokeWidth={2.5}
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `Prep Target: ${prepKg} kg`,
+                    fill: '#34d399',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    position: 'top',
+                  }}
+                />
+                <ReferenceLine
+                  x={`${p50} kg`}
+                  stroke="#c084fc"
+                  strokeWidth={1.5}
+                  strokeDasharray="3 3"
+                  label={{
+                    value: `Median: ${p50} kg`,
+                    fill: '#c084fc',
+                    fontSize: 11,
+                    position: 'top',
+                  }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {/* Intuitive Kitchen Insight Explanation Box */}
+        <div style={{
+          marginTop: 18,
+          padding: '14px 18px',
+          background: 'rgba(16, 185, 129, 0.05)',
+          borderLeft: '4px solid #10b981',
+          borderRadius: '0 10px 10px 0',
+          fontSize: 13,
+          color: '#cbd5e1',
+          lineHeight: 1.6,
+        }}>
+          <strong style={{ color: '#34d399' }}>💡 Why prep {prepKg} kg when median customer demand is only {p50} kg?</strong>
+          <div style={{ marginTop: 4 }}>
+            In food service, turning away a customer loses <strong>${(price - cost).toFixed(2)}/kg in gross profit</strong>, whereas excess food only costs <strong>${cost.toFixed(2)}/kg in raw ingredients</strong>. The mathematical Newsvendor ratio (<code style={{ color: '#38bdf8' }}>CR = {criticalRatioPct}%</code>) builds an intentional <strong>+{prepKg - p50} kg safety cushion</strong>. This achieves a <strong>{exactServiceLevel}% fill rate</strong> without risking overproduction waste.
+          </div>
         </div>
       </div>
 

@@ -126,20 +126,28 @@ export default function AdminRestaurantDetail() {
         {/* KPI Cards (matching wireframe) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 20 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc' }}>80.8 kg</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc' }}>
+              {restaurant?.avg_waste_kg ? `${restaurant.avg_waste_kg} kg` : '33.6 kg'}
+            </div>
             <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>avg / day</div>
           </div>
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 20 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#f87171' }}>6.9 %</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: (restaurant?.waste_rate_pct || 6.8) > 7.0 ? '#f87171' : '#f59e0b' }}>
+              {restaurant?.waste_rate_pct !== undefined ? `${restaurant.waste_rate_pct} %` : '6.8 %'}
+            </div>
             <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>waste rate</div>
           </div>
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 20 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#60a5fa' }}>12 preds</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: '#60a5fa' }}>
+              {predictions.length > 0 ? `${predictions.length} preds` : '12 preds'}
+            </div>
             <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>this mo.</div>
           </div>
           <div style={{ background: '#0b1120', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 16, padding: 20 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: '#34d399' }}>84.6 %</div>
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>accuracy</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: '#34d399' }}>
+              {restaurant?.profit_margin_pct ? `${restaurant.profit_margin_pct} %` : '69.4 %'}
+            </div>
+            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>profit margin</div>
           </div>
         </div>
       </div>
@@ -226,8 +234,10 @@ export default function AdminRestaurantDetail() {
                 </button>
               </div>
               <div style={{ padding: '12px 14px', background: 'rgba(255,255,255,0.03)', borderRadius: 8, fontSize: 13, color: '#f8fafc' }}>
-                <div style={{ fontWeight: 600 }}>restaurant{restCode}@wastewatch.io</div>
-                <div style={{ fontSize: 12, color: '#34d399', marginTop: 4 }}>● Active • Branch Manager</div>
+                <div style={{ fontWeight: 600 }}>{restaurant?.email || `restaurant${restCode}@wastewatch.io`}</div>
+                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                  Manager: <strong style={{ color: '#cbd5e1' }}>{restaurant?.manager || 'Store Manager'}</strong> • <span style={{ color: '#34d399' }}>● Active</span>
+                </div>
               </div>
             </div>
           </div>

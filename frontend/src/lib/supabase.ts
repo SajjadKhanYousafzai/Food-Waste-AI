@@ -122,3 +122,23 @@ export interface Order {
   revenue: number
   notes: string
 }
+
+export interface RestaurantHistoryRecord {
+  id: string
+  created_at?: string
+  restaurant_id: string
+  date: string
+  food_prepared_kg: number
+  food_sold_kg: number
+  food_waste_kg: number
+  sold_rate_pct?: number
+  waste_rate_pct?: number
+  revenue: number
+  food_cost: number
+  gross_profit?: number
+  profit_margin_pct?: number
+  waste_dollar_loss: number
+  num_customers: number
+  predicted_prep_kg: number
+  prediction_error: number
+}

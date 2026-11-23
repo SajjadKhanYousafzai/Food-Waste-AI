@@ -806,64 +806,154 @@ tbody tr:hover { background: rgba(99,102,241,0.05); }
   max-width: 100%;
 }
 
-@media (max-width: 768px) {
-  .portal-layout {
-    display: block !important;
+/* ── Portal Responsive Navigation & Off-Canvas Drawer ────── */
+.mobile-hamburger-btn {
+  display: none;
+}
+
+.portal-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .mobile-hamburger-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    flex-shrink: 0 !important;
+    z-index: 60 !important;
   }
 
   .portal-sidebar {
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0;
-    position: relative !important;
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 280px !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    z-index: 9999 !important;
+    transform: translateX(-100%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.28s !important;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.85) !important;
   }
 
-  .portal-sidebar nav {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px !important;
-    padding: 12px !important;
+  .portal-sidebar.portal-sidebar-open {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
 
-  .portal-sidebar nav a {
-    min-width: 0;
-    padding: 10px 12px !important;
-  }
-
-  .portal-sidebar > div:last-child {
-    padding: 12px !important;
+  .portal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.75) !important;
+    backdrop-filter: blur(4px) !important;
+    z-index: 9990 !important;
+    pointer-events: auto !important;
+    animation: fadeIn 0.15s ease-out;
   }
 
   .portal-main {
-    width: 100%;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
   }
 
   .portal-header {
-    height: auto !important;
-    min-height: 64px;
-    padding: 12px 16px !important;
-    gap: 12px;
-    flex-wrap: wrap;
+    padding: 0 16px !important;
+    flex-wrap: nowrap !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .portal-bottom-nav {
+    display: flex !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 60px !important;
+    background: rgba(9, 13, 22, 0.95) !important;
+    backdrop-filter: blur(20px) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    z-index: 500 !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    padding: 0 4px !important;
   }
 
-  .portal-header > * {
-    min-width: 0;
+  .portal-bottom-nav a,
+  .portal-bottom-nav button {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    color: #94a3b8 !important;
+    text-decoration: none !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    background: none !important;
+    border: none !important;
+    padding: 6px 8px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+    min-width: 52px !important;
+    flex: 1 !important;
+    max-width: 72px !important;
   }
 
-  .portal-header > :first-child {
-    flex: 1 1 220px;
+  .portal-bottom-nav a.active,
+  .portal-bottom-nav button.active {
+    color: #34d399 !important;
   }
 
-  .portal-header > :last-child {
-    flex: 0 1 auto;
-  }
-
-  .portal-header [style*="width: 320px"] {
-    width: min(100%, 320px) !important;
+  .portal-bottom-nav.admin-bottom-nav a.active,
+  .portal-bottom-nav.admin-bottom-nav button.active {
+    color: #60a5fa !important;
   }
 
   .portal-content {
-    padding: 20px 16px !important;
+    padding-bottom: 76px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-header {
+    padding: 0 10px !important;
+    height: 56px !important;
+  }
+
+  .header-user-name {
+    display: none !important;
+  }
+
+  .managing-label {
+    display: none !important;
+  }
+
+  .portal-content {
+    padding: 16px 12px 76px !important;
+    height: calc(100vh - 56px) !important;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 768px) {
+  .portal-content {
+    padding: 20px 16px 76px !important;
     overflow-x: hidden;
   }
 
@@ -1219,14 +1309,21 @@ html, body {
   box-sizing: border-box !important;
 }
 
-.portal-sidebar {
-  width: 250px !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  flex-shrink: 0 !important;
-  z-index: 30;
+/* On desktop, sidebar is static; on mobile (<= 1024px), sidebar is an off-canvas drawer */
+@media (min-width: 1025px) {
+  .portal-sidebar {
+    width: 250px !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    flex-shrink: 0 !important;
+    position: static !important;
+    transform: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 30 !important;
+  }
 }
 
 .portal-main {
@@ -1258,30 +1355,6 @@ html, body {
   box-sizing: border-box !important;
 }
 
-@media (max-width: 768px) {
-  .portal-layout {
-    display: block !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-  }
-  .portal-sidebar {
-    width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    position: relative !important;
-  }
-  .portal-main {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-  .portal-content {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-}
 
 .admin-dashboard-page {
   width: 100% !important;

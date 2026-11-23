@@ -53,5 +53,27 @@
     "notes": "Recorded at end of dinner shift service",
     "features": {},
     "timestamp": "2026-11-23T14:39:20.802009"
+  },
+  {
+    "restaurant_id": 43,
+    "actual_prep_kg": 99.0,
+    "actual_sold_kg": 79.0,
+    "actual_waste_kg": 20.0,
+    "predicted_waste_kg": 20.0,
+    "error_kg": 0.0,
+    "notes": "Recorded at end of dinner shift service",
+    "features": {},
+    "timestamp": "2026-11-23T18:27:08.059600"
+  },
+  {
+    "restaurant_id": 14,
+    "actual_prep_kg": 235.0,
+    "actual_sold_kg": 208.0,
+    "actual_waste_kg": 27.0,
+    "predicted_waste_kg": 27.4,
+    "error_kg": -0.4,
+    "notes": "Recorded at end of dinner shift service",
+    "features": {},
+    "timestamp": "2026-11-23T19:39:35.236617"
   }
 ]
