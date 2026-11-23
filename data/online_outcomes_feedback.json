@@ -31,5 +31,16 @@
     "notes": "Recorded at end of dinner shift service",
     "features": {},
     "timestamp": "2026-11-12T22:24:18.750784"
+  },
+  {
+    "restaurant_id": 43,
+    "actual_prep_kg": 150.0,
+    "actual_sold_kg": 130.0,
+    "actual_waste_kg": 20.0,
+    "predicted_waste_kg": 17.0,
+    "error_kg": 3.0,
+    "notes": "Recorded at end of dinner shift service",
+    "features": {},
+    "timestamp": "2026-11-13T15:29:05.180199"
   }
 ]
