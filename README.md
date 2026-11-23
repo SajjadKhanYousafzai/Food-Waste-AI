@@ -297,9 +297,7 @@ If you use this dataset in your research or project, please cite our work:
 ```bibtex
 @article{naeem2026foodwaste,
   title       = {Machine Learning-Based Prediction of Restaurant Food Waste for Sustainable Food Management},
-  author      = {Naeem, Md Mehedi Hasan and Islam, Md Ashraful},
   year        = {2026},
-  institution = {Jatiya Kabi Kazi Nazrul Islam University, Bangladesh}
 }
 ```
 
