@@ -21,8 +21,18 @@ venv/
 # Mac
 .DS_Store
 
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Scratch files
+scratch/
+
 # Models and logs
 # models/
 # reports/results/*.json
 # reports/results/*.txt
-S

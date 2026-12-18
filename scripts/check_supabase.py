@@ -1,9 +1,26 @@
+import os
+from pathlib import Path
 import urllib.request
 import json
 import sys
 
-URL = 'https://bpimczbfvqkiiszvqrik.supabase.co/rest/v1/'
-KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwaW1jemJmdnFraWlzenZxcmlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NTQ4MDAsImV4cCI6MjEwNzIzMDgwMH0._OoiJQf-Jw0HxTZzbIfJqVZbrKWk1U8DvmTny6MfOhk'
+
+def _load_env():
+    env_path = Path(__file__).resolve().parents[1] / "frontend" / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_env()
+base_url = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL", "")).rstrip("/")
+KEY = os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY", "")
+if not base_url or not KEY:
+    raise RuntimeError("Missing SUPABASE_URL / SUPABASE_ANON_KEY (set in environment or frontend/.env).")
+URL = f"{base_url}/rest/v1/"
 
 tables = ['restaurants', 'predictions', 'outcomes', 'profiles', 'alerts', 'orders', 'inventory', 'restaurant_history']
 
